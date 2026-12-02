@@ -60,8 +60,8 @@
   <main>
     <h1>{{.Title}}</h1>
     <ul>
-{{template "node" .Root}}
-    </ul>
+{{range .Entries}}{{template "node" .}}
+{{end}}    </ul>
     <p id="save-status" role="status" aria-live="polite">Progress saves in this browser when storage is available.</p>
   </main>
   <div class="progress-help">

@@ -36,8 +36,9 @@ type ScanOptions struct {
 
 // DisplayOptions controls the structure of the output document.
 type DisplayOptions struct {
-	Title    string // empty = derive from the target directory's name
-	Sort     SortOrder
+	Title string // empty = derive from the target directory's name
+	Sort  SortOrder
+	Flat  bool // flattens the tree into a single list of entries
 }
 
 // OutputOptions controls the output format and destination.

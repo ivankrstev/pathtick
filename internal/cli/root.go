@@ -56,6 +56,7 @@ func NewRootCmd() *cobra.Command {
 	// Display
 	flags.StringVarP(&options.Display.Title, "title", "t", options.Display.Title, "Title shown in the exported document (default: derived from the target directory)")
 	flags.VarP(&options.Display.Sort, "sort", "s", "Sort directory entries, case-insensitively: none, asc, or desc")
+	flags.BoolVar(&options.Display.Flat, "flat", options.Display.Flat, "List entries at one level using paths relative to the target directory")
 
 	// Output
 	flags.VarP(&options.Output.Format, "format", "f", "Output format")
@@ -89,6 +90,7 @@ func NewRootCmd() *cobra.Command {
 			helpFlags,
 			"title",
 			"sort",
+			"flat",
 		)
 
 		printFlagGroup(

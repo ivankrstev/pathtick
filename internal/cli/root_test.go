@@ -263,6 +263,63 @@ func TestRootCmdBothFormat(t *testing.T) {
 	}
 }
 
+func TestRootCmdFlatBothFormats(t *testing.T) {
+	projectDir := filepath.Join(t.TempDir(), "project")
+	for _, dir := range []string{"alpha", "zeta"} {
+		dirPath := filepath.Join(projectDir, dir)
+		if err := os.MkdirAll(dirPath, 0o755); err != nil {
+			t.Fatalf("create directory %q: %v", dirPath, err)
+		}
+		filePath := filepath.Join(dirPath, "report.txt")
+		if err := os.WriteFile(filePath, nil, 0o644); err != nil {
+			t.Fatalf("create file %q: %v", filePath, err)
+		}
+	}
+
+	outputDir := t.TempDir()
+	command := cli.NewRootCmd()
+	command.SetArgs([]string{
+		"--flat",
+		"--format=both",
+		"--sort=desc",
+		"--output-dir", outputDir,
+		"--output-name", "checklist",
+		projectDir,
+	})
+	if err := command.Execute(); err != nil {
+		t.Fatalf("Execute() error = %v", err)
+	}
+
+	markdown, err := os.ReadFile(filepath.Join(outputDir, "checklist.md"))
+	if err != nil {
+		t.Fatalf("read Markdown output: %v", err)
+	}
+	wantMarkdown := "# project\n\n" +
+		"- [ ] zeta\n" +
+		"- [ ] zeta\\/report\\.txt\n" +
+		"- [ ] alpha\n" +
+		"- [ ] alpha\\/report\\.txt\n"
+	if string(markdown) != wantMarkdown {
+		t.Errorf("Markdown output:\ngot:\n%s\nwant:\n%s", markdown, wantMarkdown)
+	}
+
+	html, err := os.ReadFile(filepath.Join(outputDir, "checklist.html"))
+	if err != nil {
+		t.Fatalf("read HTML output: %v", err)
+	}
+	wantChecklist := `    <h1>project</h1>
+    <ul>
+      <li><label data-relative-path="zeta"><input type="checkbox"> zeta</label></li>
+      <li><label data-relative-path="zeta/report.txt"><input type="checkbox"> zeta/report.txt</label></li>
+      <li><label data-relative-path="alpha"><input type="checkbox"> alpha</label></li>
+      <li><label data-relative-path="alpha/report.txt"><input type="checkbox"> alpha/report.txt</label></li>
+    </ul>
+`
+	if !strings.Contains(string(html), wantChecklist) {
+		t.Errorf("HTML output does not contain the expected flat checklist:\n%s", html)
+	}
+}
+
 func TestRootCmdRejectsOutputFlagsWithStdout(t *testing.T) {
 	tests := []struct {
 		name    string

@@ -8,6 +8,16 @@ import (
 )
 
 func RenderMarkdown(root *tree.Node, title string) ([]byte, error) {
+	return renderMarkdown(root, title, false)
+}
+
+// RenderMarkdownFlat renders every entry below root at the same list level,
+// using each entry's full path relative to root.
+func RenderMarkdownFlat(root *tree.Node, title string) ([]byte, error) {
+	return renderMarkdown(root, title, true)
+}
+
+func renderMarkdown(root *tree.Node, title string, flat bool) ([]byte, error) {
 	if root == nil {
 		return nil, errors.New("cannot render an empty tree")
 	}
@@ -20,7 +30,15 @@ func RenderMarkdown(root *tree.Node, title string) ([]byte, error) {
 	output.WriteByte('\n')
 	output.WriteByte('\n')
 
-	writeMarkdownNode(&output, root, 0)
+	if flat {
+		for _, entry := range collectFlatEntries(root) {
+			output.WriteString("- [ ] ")
+			output.WriteString(escapeMarkdownText(entry.RelativePath))
+			output.WriteByte('\n')
+		}
+	} else {
+		writeMarkdownNode(&output, root, 0)
+	}
 
 	return []byte(output.String()), nil
 }
