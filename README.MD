@@ -26,7 +26,7 @@ Replace `./project` with the directory you want to scan.
 pathtick ./project
 ```
 
-This writes `PathTick.md` to your current working directory. To export both
+This writes `pathtick.md` to your current working directory. To export both
 formats under a custom name, run the following command.
 
 ```sh
@@ -74,7 +74,7 @@ pathtick [target-directory] [flags]
 | `--flat` | Boolean | `false` | List entries at one level using paths relative to the target directory |
 | `--format`, `-f` | `md`, `html`, `both` | `md` | Export format |
 | `--output-dir`, `-o` | Directory path | `.` | Directory where files are written |
-| `--output-name`, `-n` | String | `PathTick` | Output filename without its extension |
+| `--output-name`, `-n` | String | `pathtick` | Output filename without its extension |
 | `--stdout` | Boolean | `false` | Write one Markdown or HTML export to standard output |
 | `--overwrite` | Boolean | `false` | Allow replacing existing export files |
 | `--help`, `-h` | Boolean | `false` | Show CLI help |

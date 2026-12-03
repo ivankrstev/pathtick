@@ -9,7 +9,7 @@ import (
 const (
 	DefaultTargetDir = "."
 	DefaultOutputDir = "."
-	DefaultBaseName  = "PathTick"
+	DefaultBaseName  = "pathtick"
 
 	// UnlimitedDepth disables the depth limit.
 	UnlimitedDepth = -1

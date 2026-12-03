@@ -240,7 +240,7 @@ func TestRunReturnsScanError(t *testing.T) {
 func TestRunDoesNotOverwriteExistingFileByDefault(t *testing.T) {
 	projectDir := createProject(t)
 	outputDir := t.TempDir()
-	outputPath := filepath.Join(outputDir, "PathTick.md")
+	outputPath := filepath.Join(outputDir, "pathtick.md")
 	const existingContents = "keep this file"
 
 	if err := os.WriteFile(outputPath, []byte(existingContents), 0o644); err != nil {
