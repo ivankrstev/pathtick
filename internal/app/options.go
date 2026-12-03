@@ -50,6 +50,14 @@ type OutputOptions struct {
 	Overwrite bool
 }
 
+// InvalidOptionsError reports an invalid set of options passed to Run.
+type InvalidOptionsError struct {
+	err error
+}
+
+func (e *InvalidOptionsError) Error() string { return e.err.Error() }
+func (e *InvalidOptionsError) Unwrap() error { return e.err }
+
 // DefaultOptions returns the default settings for a run.
 func DefaultOptions() Options {
 	return Options{

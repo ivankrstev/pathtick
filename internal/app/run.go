@@ -13,9 +13,12 @@ import (
 	"github.com/ivankrstev/pathtick/internal/tree"
 )
 
-// run scans the target, renders the requested output, and writes it to stdout or files.
+// Run scans the target, renders the requested output, and writes it to stdout or files.
 func Run(options Options, stdout io.Writer) error {
-	// Validate options and resolve output file paths before scanning the target directory.
+	if err := options.Validate(); err != nil {
+		return &InvalidOptionsError{err: err}
+	}
+
 	if err := scanner.ValidateTargetDir(options.TargetDir); err != nil {
 		return err
 	}

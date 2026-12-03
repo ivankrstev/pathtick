@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"text/tabwriter"
@@ -10,7 +11,7 @@ import (
 	"github.com/spf13/pflag"
 )
 
-// UsageError reports invalid flags or positional arguments.
+// UsageError reports invalid flags, positional arguments, or option combinations.
 type UsageError struct {
 	err error
 }
@@ -43,16 +44,20 @@ func NewRootCmd() *cobra.Command {
 			if options.Output.Stdout {
 				for _, name := range []string{"output-dir", "output-name", "overwrite"} {
 					if cmd.Flags().Changed(name) {
-						return fmt.Errorf("--stdout and --%s cannot be used together", name)
+						return &UsageError{err: fmt.Errorf("--stdout and --%s cannot be used together", name)}
 					}
 				}
 			}
 
-			return options.Validate()
+			return nil
 		},
 
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return app.Run(options, cmd.OutOrStdout())
+			err := app.Run(options, cmd.OutOrStdout())
+			if _, ok := errors.AsType[*app.InvalidOptionsError](err); ok {
+				return &UsageError{err: err}
+			}
+			return err
 		},
 	}
 

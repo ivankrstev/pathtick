@@ -321,7 +321,8 @@ func TestRootCmdFlatBothFormats(t *testing.T) {
 	}
 }
 
-func TestRootCmdRejectsOutputFlagsWithStdout(t *testing.T) {
+func TestRootCmdOptionErrors(t *testing.T) {
+	missing := filepath.Join(t.TempDir(), "missing")
 	tests := []struct {
 		name    string
 		args    []string
@@ -337,6 +338,21 @@ func TestRootCmdRejectsOutputFlagsWithStdout(t *testing.T) {
 			args:    []string{"--stdout", "--output-name", "custom"},
 			wantErr: "--stdout and --output-name cannot be used together",
 		},
+		{
+			name:    "overwrite",
+			args:    []string{"--stdout", "--overwrite"},
+			wantErr: "--stdout and --overwrite cannot be used together",
+		},
+		{
+			name:    "multiple formats with stdout",
+			args:    []string{"--stdout", "--format", "both", missing},
+			wantErr: "--stdout and --format=both cannot be used together",
+		},
+		{
+			name:    "depth below unlimited",
+			args:    []string{"--depth", "-2", missing},
+			wantErr: "--depth must be -1 or greater",
+		},
 	}
 
 	for _, test := range tests {
@@ -345,39 +361,13 @@ func TestRootCmdRejectsOutputFlagsWithStdout(t *testing.T) {
 			command.SetArgs(test.args)
 
 			err := command.Execute()
-			if err == nil {
-				t.Fatalf("Execute() error = nil, want an error containing %q", test.wantErr)
+			if _, ok := errors.AsType[*cli.UsageError](err); !ok {
+				t.Fatalf("Execute() error = %v, want a usage error", err)
 			}
 			if !strings.Contains(err.Error(), test.wantErr) {
 				t.Errorf("Execute() error = %q, want it to contain %q", err, test.wantErr)
 			}
 		})
-	}
-}
-
-func TestRootCmdRejectsStdoutWithOverwrite(t *testing.T) {
-	command := cli.NewRootCmd()
-	command.SetArgs([]string{"--stdout", "--overwrite"})
-
-	err := command.Execute()
-	if err == nil {
-		t.Fatal("Execute() error = nil, want an error for stdout with overwrite")
-	}
-	if want := "--stdout and --overwrite cannot be used together"; !strings.Contains(err.Error(), want) {
-		t.Errorf("Execute() error = %q, want it to contain %q", err, want)
-	}
-}
-
-func TestRootCmdRejectsStdoutWithBothFormats(t *testing.T) {
-	command := cli.NewRootCmd()
-	command.SetArgs([]string{"--stdout", "--format", "both"})
-
-	err := command.Execute()
-	if err == nil {
-		t.Fatal("Execute() error = nil, want an error for stdout with both formats")
-	}
-	if want := "--stdout and --format=both cannot be used together;"; !strings.Contains(err.Error(), want) {
-		t.Errorf("Execute() error = %q, want it to contain %q", err, want)
 	}
 }
 

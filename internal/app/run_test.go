@@ -209,6 +209,21 @@ func TestRunUsesDirectoryNameAsDefaultTitle(t *testing.T) {
 	}
 }
 
+func TestRunValidatesOptionsBeforeCheckingTarget(t *testing.T) {
+	options := app.DefaultOptions()
+	options.TargetDir = filepath.Join(t.TempDir(), "missing")
+	options.Output.Stdout = true
+	options.Output.Format = app.FormatBoth
+
+	err := app.Run(options, &bytes.Buffer{})
+	if _, ok := errors.AsType[*app.InvalidOptionsError](err); !ok {
+		t.Fatalf("Run() error = %v, want an invalid options error", err)
+	}
+	if want := "--stdout and --format=both cannot be used together"; !strings.Contains(err.Error(), want) {
+		t.Errorf("Run() error = %q, want it to contain %q", err, want)
+	}
+}
+
 func TestRunReturnsScanError(t *testing.T) {
 	options := app.DefaultOptions()
 	options.TargetDir = filepath.Join(t.TempDir(), "missing")
