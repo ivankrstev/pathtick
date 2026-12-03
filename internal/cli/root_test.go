@@ -1,6 +1,7 @@
 package cli_test
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -380,16 +381,32 @@ func TestRootCmdRejectsStdoutWithBothFormats(t *testing.T) {
 	}
 }
 
-func TestRootCmdRejectsUnsupportedFormat(t *testing.T) {
-	command := cli.NewRootCmd()
-	command.SetArgs([]string{"--format", "json"})
-
-	err := command.Execute()
-	if err == nil {
-		t.Fatal("Execute() error = nil, want an error for an unsupported format")
+func TestRootCmdParseErrors(t *testing.T) {
+	tests := []struct {
+		name string
+		args []string
+		want string
+	}{
+		{"unknown flag", []string{"--unknown"}, "unknown flag"},
+		{"invalid integer", []string{"--depth", "nope"}, "must be an integer"},
+		{"invalid format", []string{"--format", "json", "--format", "md"}, `unsupported --format "json"`},
+		{"invalid sort", []string{"--sort", "bad", "--sort", "asc"}, `unsupported --sort "bad"`},
+		{"extra positional argument", []string{"first", "second"}, "accepts at most 1 arg"},
 	}
-	if want := `unsupported --format "json"`; !strings.Contains(err.Error(), want) {
-		t.Errorf("Execute() error = %q, want it to contain %q", err, want)
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			command := cli.NewRootCmd()
+			command.SetArgs(test.args)
+
+			err := command.Execute()
+			if _, ok := errors.AsType[*cli.UsageError](err); !ok {
+				t.Fatalf("Execute() error = %v, want a usage error", err)
+			}
+			if !strings.Contains(err.Error(), test.want) {
+				t.Errorf("Execute() error = %q, want it to contain %q", err, test.want)
+			}
+		})
 	}
 }
 
@@ -419,15 +436,6 @@ func TestRootCmdHelpListsFlagGroups(t *testing.T) {
 		if !strings.Contains(stdout.String(), want) {
 			t.Errorf("help output does not contain %q:\n%s", want, stdout.String())
 		}
-	}
-}
-
-func TestRootCmdRejectsMultipleTargetDirectories(t *testing.T) {
-	command := cli.NewRootCmd()
-	command.SetArgs([]string{"first", "second"})
-
-	if err := command.Execute(); err == nil {
-		t.Fatal("Execute() error = nil, want an error for multiple target directories")
 	}
 }
 

@@ -10,15 +10,29 @@ import (
 	"github.com/spf13/pflag"
 )
 
+// UsageError reports invalid flags or positional arguments.
+type UsageError struct {
+	err error
+}
+
+func (e *UsageError) Error() string { return e.err.Error() }
+func (e *UsageError) Unwrap() error { return e.err }
+
 func NewRootCmd() *cobra.Command {
 	options := app.DefaultOptions()
 
+	validateArgs := cobra.MaximumNArgs(1)
 	cmd := &cobra.Command{
 		Use:           "pathtick [target-directory]",
 		Short:         "Export a directory tree as a checklist",
-		Args:          cobra.MaximumNArgs(1),
 		SilenceErrors: true,
 		SilenceUsage:  true,
+		Args: func(cmd *cobra.Command, args []string) error {
+			if err := validateArgs(cmd, args); err != nil {
+				return &UsageError{err: err}
+			}
+			return nil
+		},
 
 		PreRunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) == 1 {
@@ -41,6 +55,10 @@ func NewRootCmd() *cobra.Command {
 			return app.Run(options, cmd.OutOrStdout())
 		},
 	}
+
+	cmd.SetFlagErrorFunc(func(_ *cobra.Command, err error) error {
+		return &UsageError{err: err}
+	})
 
 	flags := cmd.Flags()
 

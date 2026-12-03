@@ -77,28 +77,12 @@ func (options Options) Validate() error {
 		return fmt.Errorf("--depth must be -1 or greater, got %d", options.Scan.Depth)
 	}
 
-	switch options.Output.Format {
-	case FormatMarkdown, FormatHTML, FormatBoth:
-	default:
-		return fmt.Errorf(
-			"unsupported --format %q: supported formats are %q, %q, and %q",
-			options.Output.Format,
-			FormatMarkdown,
-			FormatHTML,
-			FormatBoth,
-		)
+	if err := options.Output.Format.validate(); err != nil {
+		return err
 	}
 
-	switch options.Display.Sort {
-	case SortNone, SortAscending, SortDescending:
-	default:
-		return fmt.Errorf(
-			"unsupported --sort %q: supported values are %q, %q, and %q",
-			options.Display.Sort,
-			SortNone,
-			SortAscending,
-			SortDescending,
-		)
+	if err := options.Display.Sort.validate(); err != nil {
+		return err
 	}
 
 	if options.Output.Stdout && options.Output.Format == FormatBoth {

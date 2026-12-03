@@ -1,6 +1,7 @@
 package app
 
 import (
+	"fmt"
 	"strings"
 )
 
@@ -31,8 +32,24 @@ func (f *OutputFormat) Type() string { return "md|html|both" }
 
 // Set parses a --format value.
 func (f *OutputFormat) Set(s string) error {
-	*f = OutputFormat(strings.ToLower(strings.TrimSpace(s)))
+	format := OutputFormat(strings.ToLower(strings.TrimSpace(s)))
+	if err := format.validate(); err != nil {
+		return err
+	}
+	*f = format
 	return nil
+}
+
+func (f OutputFormat) validate() error {
+	switch f {
+	case FormatMarkdown, FormatHTML, FormatBoth:
+		return nil
+	default:
+		return fmt.Errorf(
+			"unsupported --format %q: supported formats are %q, %q, and %q",
+			f, FormatMarkdown, FormatHTML, FormatBoth,
+		)
+	}
 }
 
 // Extension returns the file extension of a concrete format, or "" for
@@ -77,6 +94,22 @@ func (s *SortOrder) Type() string { return "none|asc|desc" }
 
 // Set parses a --sort value.
 func (s *SortOrder) Set(in string) error {
-	*s = SortOrder(strings.ToLower(strings.TrimSpace(in)))
+	order := SortOrder(strings.ToLower(strings.TrimSpace(in)))
+	if err := order.validate(); err != nil {
+		return err
+	}
+	*s = order
 	return nil
+}
+
+func (s SortOrder) validate() error {
+	switch s {
+	case SortNone, SortAscending, SortDescending:
+		return nil
+	default:
+		return fmt.Errorf(
+			"unsupported --sort %q: supported values are %q, %q, and %q",
+			s, SortNone, SortAscending, SortDescending,
+		)
+	}
 }
