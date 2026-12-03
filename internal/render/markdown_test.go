@@ -21,7 +21,7 @@ func TestRenderMarkdownNestedTree(t *testing.T) {
 		},
 	}
 
-	got, err := render.RenderMarkdown(root, "Sample Project")
+	got, err := render.RenderMarkdown(root, render.Options{Title: "Sample Project"})
 	if err != nil {
 		t.Fatalf("RenderMarkdown() error = %v", err)
 	}
@@ -38,7 +38,7 @@ func TestRenderMarkdownNestedTree(t *testing.T) {
 }
 
 func TestRenderMarkdownNilRoot(t *testing.T) {
-	_, err := render.RenderMarkdown(nil, "Sample Project")
+	_, err := render.RenderMarkdown(nil, render.Options{})
 	if err == nil {
 		t.Fatal("RenderMarkdown(nil, ...) error = nil, want an error")
 	}
@@ -54,7 +54,7 @@ func TestRenderMarkdownEscapesTitleAndFilenames(t *testing.T) {
 		},
 	}
 
-	got, err := render.RenderMarkdown(root, "a [blabla] **a** *1*")
+	got, err := render.RenderMarkdown(root, render.Options{Title: "a [blabla] **a** *1*"})
 	if err != nil {
 		t.Fatalf("RenderMarkdown() error = %v", err)
 	}

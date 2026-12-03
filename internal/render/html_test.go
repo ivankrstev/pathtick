@@ -22,7 +22,7 @@ func TestRenderHTMLNestedTree(t *testing.T) {
 		},
 	}
 
-	got, err := render.RenderHTML(root, "Sample Project")
+	got, err := render.RenderHTML(root, render.Options{Title: "Sample Project"})
 	if err != nil {
 		t.Fatalf("RenderHTML() error = %v", err)
 	}
@@ -46,7 +46,7 @@ func TestRenderHTMLNestedTree(t *testing.T) {
 }
 
 func TestRenderHTMLNilRoot(t *testing.T) {
-	_, err := render.RenderHTML(nil, "Sample Project")
+	_, err := render.RenderHTML(nil, render.Options{})
 	if err == nil {
 		t.Fatal("RenderHTML(nil, ...) error = nil, want an error")
 	}
@@ -58,7 +58,7 @@ func TestRenderHTMLEscapesTitleAndFileNames(t *testing.T) {
 	}
 	title := `A <project> & "title" 'quoted'`
 
-	got, err := render.RenderHTML(root, title)
+	got, err := render.RenderHTML(root, render.Options{Title: title})
 	if err != nil {
 		t.Fatalf("RenderHTML() error = %v", err)
 	}
@@ -75,7 +75,7 @@ func TestRenderHTMLEscapesTitleAndFileNames(t *testing.T) {
 }
 
 func TestRenderHTMLProgressHelp(t *testing.T) {
-	got, err := render.RenderHTML(&tree.Node{Name: "project"}, "Project")
+	got, err := render.RenderHTML(&tree.Node{Name: "project"}, render.Options{Title: "Project"})
 	if err != nil {
 		t.Fatalf("RenderHTML() error = %v", err)
 	}
@@ -104,7 +104,7 @@ func TestRenderHTMLIncludesAutosaveScript(t *testing.T) {
 		},
 	}
 
-	got, err := render.RenderHTML(root, "Project")
+	got, err := render.RenderHTML(root, render.Options{Title: "Project"})
 	if err != nil {
 		t.Fatalf("RenderHTML() error = %v", err)
 	}

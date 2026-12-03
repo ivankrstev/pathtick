@@ -127,27 +127,32 @@ func compareNames(left, right string) int {
 
 // renderOutputs renders the tree and returns each document with its file extension.
 func renderOutputs(root *tree.Node, options Options) ([]output.File, error) {
+	renderOptions := render.Options{
+		Title: options.Display.Title,
+		Flat:  options.Display.Flat,
+	}
+
 	switch options.Output.Format {
 	case FormatMarkdown:
-		markdown, err := renderMarkdown(root, options.Display.Title, options.Display.Flat)
+		markdown, err := renderMarkdown(root, renderOptions)
 		if err != nil {
 			return nil, err
 		}
 		return []output.File{markdown}, nil
 
 	case FormatHTML:
-		html, err := renderHTML(root, options.Display.Title, options.Display.Flat)
+		html, err := renderHTML(root, renderOptions)
 		if err != nil {
 			return nil, err
 		}
 		return []output.File{html}, nil
 
 	case FormatBoth:
-		markdown, err := renderMarkdown(root, options.Display.Title, options.Display.Flat)
+		markdown, err := renderMarkdown(root, renderOptions)
 		if err != nil {
 			return nil, err
 		}
-		html, err := renderHTML(root, options.Display.Title, options.Display.Flat)
+		html, err := renderHTML(root, renderOptions)
 		if err != nil {
 			return nil, err
 		}
@@ -172,28 +177,16 @@ func outputExtensions(format OutputFormat) ([]string, error) {
 	}
 }
 
-func renderMarkdown(root *tree.Node, title string, flat bool) (output.File, error) {
-	var data []byte
-	var err error
-	if flat {
-		data, err = render.RenderMarkdownFlat(root, title)
-	} else {
-		data, err = render.RenderMarkdown(root, title)
-	}
+func renderMarkdown(root *tree.Node, options render.Options) (output.File, error) {
+	data, err := render.RenderMarkdown(root, options)
 	if err != nil {
 		return output.File{}, fmt.Errorf("render markdown: %w", err)
 	}
 	return output.File{Extension: "md", Data: data}, nil
 }
 
-func renderHTML(root *tree.Node, title string, flat bool) (output.File, error) {
-	var data []byte
-	var err error
-	if flat {
-		data, err = render.RenderHTMLFlat(root, title)
-	} else {
-		data, err = render.RenderHTML(root, title)
-	}
+func renderHTML(root *tree.Node, options render.Options) (output.File, error) {
+	data, err := render.RenderHTML(root, options)
 	if err != nil {
 		return output.File{}, fmt.Errorf("render HTML: %w", err)
 	}

@@ -33,23 +33,13 @@ type htmlTemplateNode struct {
 }
 
 // RenderHTML renders the directory tree as a self-contained HTML checklist.
-func RenderHTML(root *tree.Node, title string) ([]byte, error) {
-	return renderHTML(root, title, false)
-}
-
-// RenderHTMLFlat renders every entry below root at the same list level, using
-// each entry's full path relative to root.
-func RenderHTMLFlat(root *tree.Node, title string) ([]byte, error) {
-	return renderHTML(root, title, true)
-}
-
-func renderHTML(root *tree.Node, title string, flat bool) ([]byte, error) {
+func RenderHTML(root *tree.Node, options Options) ([]byte, error) {
 	if root == nil {
 		return nil, errors.New("cannot render an empty tree")
 	}
 
 	entries := make([]htmlTemplateNode, 0)
-	if flat {
+	if options.Flat {
 		for _, entry := range collectFlatEntries(root) {
 			entries = append(entries, htmlTemplateNode{
 				Name:         entry.RelativePath,
@@ -60,7 +50,7 @@ func renderHTML(root *tree.Node, title string, flat bool) ([]byte, error) {
 	} else {
 		entries = append(entries, prepareHTMLNode(root, "", 3))
 	}
-	data := htmlTemplateData{Title: title, Entries: entries}
+	data := htmlTemplateData{Title: options.Title, Entries: entries}
 
 	var output bytes.Buffer
 	if err := checklistTemplate.Execute(&output, data); err != nil {

@@ -7,17 +7,8 @@ import (
 	"github.com/ivankrstev/pathtick/internal/tree"
 )
 
-func RenderMarkdown(root *tree.Node, title string) ([]byte, error) {
-	return renderMarkdown(root, title, false)
-}
-
-// RenderMarkdownFlat renders every entry below root at the same list level,
-// using each entry's full path relative to root.
-func RenderMarkdownFlat(root *tree.Node, title string) ([]byte, error) {
-	return renderMarkdown(root, title, true)
-}
-
-func renderMarkdown(root *tree.Node, title string, flat bool) ([]byte, error) {
+// RenderMarkdown renders the directory tree as a Markdown checklist.
+func RenderMarkdown(root *tree.Node, options Options) ([]byte, error) {
 	if root == nil {
 		return nil, errors.New("cannot render an empty tree")
 	}
@@ -26,11 +17,11 @@ func renderMarkdown(root *tree.Node, title string, flat bool) ([]byte, error) {
 
 	// add title
 	output.WriteString("# ")
-	output.WriteString(escapeMarkdownText(title))
+	output.WriteString(escapeMarkdownText(options.Title))
 	output.WriteByte('\n')
 	output.WriteByte('\n')
 
-	if flat {
+	if options.Flat {
 		for _, entry := range collectFlatEntries(root) {
 			output.WriteString("- [ ] ")
 			output.WriteString(escapeMarkdownText(entry.RelativePath))
