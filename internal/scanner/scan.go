@@ -64,54 +64,56 @@ type Options struct {
 	SkipHidden   bool
 }
 
-// ValidateTargetDir checks that targetDir is an existing directory without
-// reading its entries. It applies the same rule as ScanWithOptions.
-func ValidateTargetDir(targetDir string) error {
-	_, err := resolveTargetDir(targetDir)
-	return err
+// PreparedScan holds the resolved root and options for a directory scan.
+type PreparedScan struct {
+	rootPath string
+	options  Options
 }
 
-// resolveTargetDir returns targetDir as an absolute path, after checking that
-// it exists and is a directory. Symlinks to directories are accepted.
-func resolveTargetDir(targetDir string) (string, error) {
+// PrepareScan validates the options and resolves the root without reading its
+// entries. Symlinks to directories are accepted.
+func PrepareScan(targetDir string, options Options) (*PreparedScan, error) {
+	if options.MaxDepth < -1 {
+		return nil, fmt.Errorf("maximum depth must be -1 or greater, got %d", options.MaxDepth)
+	}
 	if targetDir == "" {
-		return "", fmt.Errorf("target directory must not be empty")
+		return nil, fmt.Errorf("target directory must not be empty")
 	}
 
 	absolutePath, err := filepath.Abs(targetDir)
 	if err != nil {
-		return "", newScanError("cannot resolve target directory", targetDir, err)
+		return nil, newScanError("cannot resolve target directory", targetDir, err)
 	}
 
 	info, err := os.Stat(absolutePath)
 	if err != nil {
-		return "", newScanError("cannot access target directory", absolutePath, err)
+		return nil, newScanError("cannot access target directory", absolutePath, err)
 	}
 	if !info.IsDir() {
-		return "", fmt.Errorf("target %q is not a directory", absolutePath)
+		return nil, fmt.Errorf("target %q is not a directory", absolutePath)
 	}
 
-	return absolutePath, nil
+	return &PreparedScan{rootPath: absolutePath, options: options}, nil
 }
 
 // ScanWithOptions builds a tree rooted at targetDir using the given traversal options.
 func ScanWithOptions(targetDir string, options Options) (*tree.Node, error) {
-	if options.MaxDepth < -1 {
-		return nil, fmt.Errorf("maximum depth must be -1 or greater, got %d", options.MaxDepth)
-	}
-
-	absolutePath, err := resolveTargetDir(targetDir)
+	scan, err := PrepareScan(targetDir, options)
 	if err != nil {
 		return nil, err
 	}
+	return scan.Scan()
+}
 
-	children, err := scanChildren(absolutePath, ".", 0, options)
+// Scan builds a tree from the resolved root.
+func (scan *PreparedScan) Scan() (*tree.Node, error) {
+	children, err := scanChildren(scan.rootPath, ".", 0, scan.options)
 	if err != nil {
 		return nil, err
 	}
 
 	return &tree.Node{
-		Name:         filepath.Base(absolutePath),
+		Name:         filepath.Base(scan.rootPath),
 		RelativePath: ".",
 		Kind:         tree.KindDirectory,
 		Children:     children,

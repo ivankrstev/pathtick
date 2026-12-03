@@ -19,7 +19,12 @@ func Run(options Options, stdout io.Writer) error {
 		return &InvalidOptionsError{err: err}
 	}
 
-	if err := scanner.ValidateTargetDir(options.TargetDir); err != nil {
+	scan, err := scanner.PrepareScan(options.TargetDir, scanner.Options{
+		MaxDepth:     options.Scan.Depth,
+		SkipSymlinks: options.Scan.SkipSymlinks,
+		SkipHidden:   options.Scan.SkipHidden,
+	})
+	if err != nil {
 		return err
 	}
 
@@ -41,11 +46,7 @@ func Run(options Options, stdout io.Writer) error {
 	}
 
 	// Scan the target directory and build a tree of its entries.
-	root, err := scanner.ScanWithOptions(options.TargetDir, scanner.Options{
-		MaxDepth:     options.Scan.Depth,
-		SkipSymlinks: options.Scan.SkipSymlinks,
-		SkipHidden:   options.Scan.SkipHidden,
-	})
+	root, err := scan.Scan()
 	if err != nil {
 		return err
 	}

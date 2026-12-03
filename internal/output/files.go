@@ -15,7 +15,7 @@ type File struct {
 	Data      []byte
 }
 
-// ResolveTargets validates and resolves output file paths without creating them.
+// ResolveTargets validates output paths and checks existing targets without creating files.
 func ResolveTargets(
 	outputDir string,
 	baseName string,
@@ -52,18 +52,19 @@ func ResolveTargets(
 		}
 		seenTargets[path] = struct{}{}
 
-		if !overwrite {
-			_, err := os.Lstat(path)
-
-			switch {
-			case err == nil:
-				return nil, fmt.Errorf(
-					"output file %q already exists; use --overwrite to replace it",
-					path,
-				)
-			case !errors.Is(err, os.ErrNotExist):
-				return nil, fmt.Errorf("check output file %q: %w", path, err)
-			}
+		info, err := os.Lstat(path)
+		switch {
+		case errors.Is(err, os.ErrNotExist):
+			// The target can be created.
+		case err != nil:
+			return nil, fmt.Errorf("check output file %q: %w", path, err)
+		case !info.Mode().IsRegular():
+			return nil, fmt.Errorf("output path %q must be a regular file", path)
+		case !overwrite:
+			return nil, fmt.Errorf(
+				"output file %q already exists; use --overwrite to replace it",
+				path,
+			)
 		}
 
 		targets = append(targets, path)
@@ -88,8 +89,7 @@ func WriteFiles(
 		extensions[index] = output.Extension
 	}
 
-	// Validates the names and checks for conflicts before anything is created,
-	// so a problem never leaves a new directory or partial output behind.
+	// Check every destination before creating directories or writing any files.
 	// targets[i] belongs to outputs[i].
 	targets, err := ResolveTargets(outputDir, baseName, overwrite, extensions)
 	if err != nil {
