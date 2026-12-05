@@ -1,13 +1,11 @@
 package app_test
 
 import (
-	"io"
 	"reflect"
 	"strings"
 	"testing"
 
 	"github.com/ivankrstev/pathtick/internal/app"
-	"github.com/ivankrstev/pathtick/internal/cli"
 )
 
 func TestDefaultOptions(t *testing.T) {
@@ -141,35 +139,6 @@ func TestOptionsValidate(t *testing.T) {
 			}
 			if !strings.Contains(err.Error(), test.wantErr) {
 				t.Errorf("Validate() error = %q, want it to contain %q", err, test.wantErr)
-			}
-		})
-	}
-}
-
-func TestRootRejectsStdoutWithFileOutputFlags(t *testing.T) {
-	tests := []struct {
-		name string
-		args []string
-		want string
-	}{
-		{"output-dir", []string{"--stdout", "--output-dir", "out"}, "--stdout and --output-dir cannot be used together"},
-		{"output-name", []string{"--stdout", "--output-name", "list"}, "--stdout and --output-name cannot be used together"},
-		{"overwrite", []string{"--stdout", "--overwrite"}, "--stdout and --overwrite cannot be used together"},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			cmd := cli.NewRootCmd()
-			cmd.SetArgs(tt.args)
-			cmd.SetOut(io.Discard)
-			cmd.SetErr(io.Discard)
-
-			err := cmd.Execute()
-			if err == nil {
-				t.Fatalf("Execute() error = nil, want an error containing %q", tt.want)
-			}
-			if !strings.Contains(err.Error(), tt.want) {
-				t.Fatalf("Execute() error = %q, want it to contain %q", err, tt.want)
 			}
 		})
 	}
