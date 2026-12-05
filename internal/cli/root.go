@@ -75,6 +75,7 @@ func NewRootCmd() *cobra.Command {
 	flags.IntVarP(&options.Scan.Depth, "depth", "d", options.Scan.Depth, "Maximum directory traversal depth; -1 means unlimited")
 	flags.BoolVar(&options.Scan.SkipSymlinks, "skip-symlinks", options.Scan.SkipSymlinks, "Exclude symbolic link entries")
 	flags.BoolVar(&options.Scan.SkipHidden, "skip-hidden", options.Scan.SkipHidden, "Exclude entries whose names start with a dot")
+	flags.StringArrayVarP(&options.Filter.Ignore, "ignore", "i", options.Filter.Ignore, "Exclude entries matching a `glob` (repeatable)")
 
 	// Display
 	flags.StringVarP(&options.Display.Title, "title", "t", options.Display.Title, "Title shown in the exported document (default: derived from the target directory)")
@@ -105,6 +106,7 @@ func NewRootCmd() *cobra.Command {
 			"depth",
 			"skip-symlinks",
 			"skip-hidden",
+			"ignore",
 		)
 
 		printFlagGroup(

@@ -80,6 +80,37 @@ func TestScanDirectoryNestedTree(t *testing.T) {
 	}
 }
 
+func TestScanExcludingPrunesDirectories(t *testing.T) {
+	targetDir := t.TempDir()
+	skippedDir := filepath.Join(targetDir, "skip")
+	if err := os.Mkdir(skippedDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(skippedDir, "inside.txt"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(targetDir, "keep.txt"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	scan, err := scanner.PrepareScan(targetDir, scanner.Options{MaxDepth: -1})
+	if err != nil {
+		t.Fatalf("PrepareScan() error = %v", err)
+	}
+	root, err := scan.ScanExcluding(func(relativePath string) bool {
+		if relativePath == "skip/inside.txt" {
+			t.Error("scanner visited an entry inside the excluded directory")
+		}
+		return relativePath == "skip"
+	})
+	if err != nil {
+		t.Fatalf("ScanExcluding() error = %v", err)
+	}
+	if len(root.Children) != 1 || root.Children[0].RelativePath != "keep.txt" {
+		t.Errorf("ScanExcluding() paths = %v, want only the root and keep.txt", nodePaths(collectNodes(root)))
+	}
+}
+
 func TestScanWithDepth(t *testing.T) {
 	targetDir := t.TempDir()
 	level1Dir := filepath.Join(targetDir, "level1")

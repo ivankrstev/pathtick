@@ -20,6 +20,7 @@ type Options struct {
 	TargetDir string // positional argument; defaults to "."
 
 	Scan    ScanOptions
+	Filter  FilterOptions
 	Display DisplayOptions
 	Output  OutputOptions
 }
@@ -32,6 +33,11 @@ type ScanOptions struct {
 	Depth        int
 	SkipSymlinks bool
 	SkipHidden   bool // names starting with "."
+}
+
+// FilterOptions controls which entries appear in the export.
+type FilterOptions struct {
+	Ignore []string
 }
 
 // DisplayOptions controls the structure of the output document.

@@ -134,6 +134,61 @@ func TestRootCmdTraversalFilters(t *testing.T) {
 	}
 }
 
+func TestRootCmdIgnore(t *testing.T) {
+	projectDir := createProject(t)
+	for _, path := range []string{"build/inside.txt", "src/build/keep.txt", "src/run.log", "one,two.txt", "one", "two.txt"} {
+		fullPath := filepath.Join(projectDir, filepath.FromSlash(path))
+		if err := os.MkdirAll(filepath.Dir(fullPath), 0o755); err != nil {
+			t.Fatalf("create parent directory for %q: %v", path, err)
+		}
+		if err := os.WriteFile(fullPath, nil, 0o644); err != nil {
+			t.Fatalf("create file %q: %v", path, err)
+		}
+	}
+
+	command := cli.NewRootCmd()
+	var stdout strings.Builder
+	command.SetOut(&stdout)
+	command.SetArgs([]string{
+		"--stdout", "--format", "html", "--ignore", "./build", "-i", "*.log",
+		"--ignore=one,two.txt", projectDir,
+	})
+
+	if err := command.Execute(); err != nil {
+		t.Fatalf("Execute() error = %v", err)
+	}
+
+	got := stdout.String()
+	for _, path := range []string{".", "README.md", "src/build/keep.txt", "one", "two.txt"} {
+		if !strings.Contains(got, `data-relative-path="`+path+`"`) {
+			t.Errorf("output is missing %q", path)
+		}
+	}
+	for _, path := range []string{"build", "build/inside.txt", "src/run.log", "one,two.txt"} {
+		if strings.Contains(got, `data-relative-path="`+path+`"`) {
+			t.Errorf("output contains ignored path %q", path)
+		}
+	}
+}
+
+func TestRootCmdRejectsInvalidIgnoreGlob(t *testing.T) {
+	command := cli.NewRootCmd()
+	var stdout strings.Builder
+	command.SetOut(&stdout)
+	command.SetArgs([]string{"--stdout", "--depth", "0", "--ignore", "[oops", createProject(t)})
+
+	err := command.Execute()
+	if _, ok := errors.AsType[*cli.UsageError](err); !ok {
+		t.Fatalf("Execute() error = %v, want a usage error", err)
+	}
+	if want := `--ignore: invalid glob "[oops"`; !strings.Contains(err.Error(), want) {
+		t.Errorf("Execute() error = %q, want it to contain %q", err, want)
+	}
+	if stdout.Len() != 0 {
+		t.Errorf("stdout = %q, want no output", stdout.String())
+	}
+}
+
 func TestRootCmdSortFlag(t *testing.T) {
 	projectDir := createProject(t)
 	for name, contents := range map[string]string{
@@ -417,6 +472,7 @@ func TestRootCmdHelpListsFlagGroups(t *testing.T) {
 		"Scan:",
 		"--skip-symlinks",
 		"--skip-hidden",
+		"--ignore",
 		"depth",
 		"Display:",
 		"--sort",

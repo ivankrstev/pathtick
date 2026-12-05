@@ -45,8 +45,13 @@ func Run(options Options, stdout io.Writer) error {
 		}
 	}
 
+	ignore, err := compilePathGlobs(options.Filter.Ignore)
+	if err != nil {
+		return &InvalidOptionsError{err: fmt.Errorf("--ignore: %w", err)}
+	}
+
 	// Scan the target directory and build a tree of its entries.
-	root, err := scan.Scan()
+	root, err := scan.ScanExcluding(ignore)
 	if err != nil {
 		return err
 	}

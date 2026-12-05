@@ -107,7 +107,13 @@ func ScanWithOptions(targetDir string, options Options) (*tree.Node, error) {
 
 // Scan builds a tree from the resolved root.
 func (scan *PreparedScan) Scan() (*tree.Node, error) {
-	children, err := scanChildren(scan.rootPath, ".", 0, scan.options)
+	return scan.ScanExcluding(nil)
+}
+
+// ScanExcluding skips matching entries before descending into directories.
+// The predicate receives slash-separated paths relative to the scan root.
+func (scan *PreparedScan) ScanExcluding(exclude func(relativePath string) bool) (*tree.Node, error) {
+	children, err := scanChildren(scan.rootPath, ".", 0, scan.options, exclude)
 	if err != nil {
 		return nil, err
 	}
@@ -127,6 +133,7 @@ func scanChildren(
 	relativePath string,
 	directoryDepth int,
 	options Options,
+	exclude func(relativePath string) bool,
 ) ([]*tree.Node, error) {
 	if options.MaxDepth >= 0 && directoryDepth >= options.MaxDepth {
 		return nil, nil
@@ -150,10 +157,14 @@ func scanChildren(
 		}
 
 		childRelativePath := filepath.Join(relativePath, name)
+		slashPath := filepath.ToSlash(childRelativePath)
+		if exclude != nil && exclude(slashPath) {
+			continue
+		}
 
 		node := &tree.Node{
 			Name:         name,
-			RelativePath: filepath.ToSlash(childRelativePath),
+			RelativePath: slashPath,
 			Kind:         tree.KindFile,
 		}
 
@@ -171,6 +182,7 @@ func scanChildren(
 				childRelativePath,
 				directoryDepth+1,
 				options,
+				exclude,
 			)
 
 			if err != nil {
