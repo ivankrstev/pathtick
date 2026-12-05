@@ -171,21 +171,79 @@ func TestRootCmdIgnore(t *testing.T) {
 	}
 }
 
-func TestRootCmdRejectsInvalidIgnoreGlob(t *testing.T) {
+func TestRootCmdInclude(t *testing.T) {
+	projectDir := createProject(t)
+	for _, path := range []string{
+		"LICENSE", "docs/nested/guide.md", "docs/nested/notes.txt",
+		"assets/image.png", "vendor/guide.md", "draft.md",
+	} {
+		fullPath := filepath.Join(projectDir, filepath.FromSlash(path))
+		if err := os.MkdirAll(filepath.Dir(fullPath), 0o755); err != nil {
+			t.Fatalf("create parent directory for %q: %v", path, err)
+		}
+		if err := os.WriteFile(fullPath, nil, 0o644); err != nil {
+			t.Fatalf("create file %q: %v", path, err)
+		}
+	}
+
 	command := cli.NewRootCmd()
 	var stdout strings.Builder
 	command.SetOut(&stdout)
-	command.SetArgs([]string{"--stdout", "--depth", "0", "--ignore", "[oops", createProject(t)})
+	command.SetArgs([]string{
+		"--stdout", "--sort", "asc", "--include", "*.md", "--include=./LICENSE",
+		"--include", "./assets", "--ignore", "vendor", "--ignore", "draft.md", projectDir,
+	})
+	if err := command.Execute(); err != nil {
+		t.Fatalf("Execute() error = %v", err)
+	}
 
-	err := command.Execute()
-	if _, ok := errors.AsType[*cli.UsageError](err); !ok {
-		t.Fatalf("Execute() error = %v, want a usage error", err)
+	want := "# project\n\n" +
+		"- [ ] project\n" +
+		"  - [ ] assets\n" +
+		"  - [ ] docs\n" +
+		"    - [ ] nested\n" +
+		"      - [ ] guide\\.md\n" +
+		"  - [ ] LICENSE\n" +
+		"  - [ ] README\\.md\n"
+	if got := stdout.String(); got != want {
+		t.Errorf("command stdout:\ngot:\n%s\nwant:\n%s", got, want)
 	}
-	if want := `--ignore: invalid glob "[oops"`; !strings.Contains(err.Error(), want) {
-		t.Errorf("Execute() error = %q, want it to contain %q", err, want)
+}
+
+func TestRootCmdIncludeWithoutMatches(t *testing.T) {
+	command := cli.NewRootCmd()
+	var stdout strings.Builder
+	command.SetOut(&stdout)
+	command.SetArgs([]string{"--stdout", "--include", "*.png", createProject(t)})
+
+	if err := command.Execute(); err != nil {
+		t.Fatalf("Execute() error = %v", err)
 	}
-	if stdout.Len() != 0 {
-		t.Errorf("stdout = %q, want no output", stdout.String())
+	if got, want := stdout.String(), "# project\n\n- [ ] project\n"; got != want {
+		t.Errorf("command stdout = %q, want %q", got, want)
+	}
+}
+
+func TestRootCmdRejectsInvalidFilterGlobs(t *testing.T) {
+	projectDir := createProject(t)
+	for _, flag := range []string{"--ignore", "--include"} {
+		t.Run(flag, func(t *testing.T) {
+			command := cli.NewRootCmd()
+			var stdout strings.Builder
+			command.SetOut(&stdout)
+			command.SetArgs([]string{"--stdout", "--depth", "0", flag, "[oops", projectDir})
+
+			err := command.Execute()
+			if _, ok := errors.AsType[*cli.UsageError](err); !ok {
+				t.Fatalf("Execute() error = %v, want a usage error", err)
+			}
+			if want := flag + `: invalid glob "[oops"`; !strings.Contains(err.Error(), want) {
+				t.Errorf("Execute() error = %q, want it to contain %q", err, want)
+			}
+			if stdout.Len() != 0 {
+				t.Errorf("stdout = %q, want no output", stdout.String())
+			}
+		})
 	}
 }
 
@@ -473,6 +531,7 @@ func TestRootCmdHelpListsFlagGroups(t *testing.T) {
 		"--skip-symlinks",
 		"--skip-hidden",
 		"--ignore",
+		"--include",
 		"depth",
 		"Display:",
 		"--sort",

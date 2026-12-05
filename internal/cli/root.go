@@ -76,6 +76,7 @@ func NewRootCmd() *cobra.Command {
 	flags.BoolVar(&options.Scan.SkipSymlinks, "skip-symlinks", options.Scan.SkipSymlinks, "Exclude symbolic link entries")
 	flags.BoolVar(&options.Scan.SkipHidden, "skip-hidden", options.Scan.SkipHidden, "Exclude entries whose names start with a dot")
 	flags.StringArrayVarP(&options.Filter.Ignore, "ignore", "i", options.Filter.Ignore, "Exclude entries matching a `glob` (repeatable)")
+	flags.StringArrayVar(&options.Filter.Include, "include", options.Filter.Include, "Keep entries matching a `glob` and their ancestors (repeatable)")
 
 	// Display
 	flags.StringVarP(&options.Display.Title, "title", "t", options.Display.Title, "Title shown in the exported document (default: derived from the target directory)")
@@ -107,6 +108,7 @@ func NewRootCmd() *cobra.Command {
 			"skip-symlinks",
 			"skip-hidden",
 			"ignore",
+			"include",
 		)
 
 		printFlagGroup(

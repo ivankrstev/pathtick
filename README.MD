@@ -70,6 +70,7 @@ pathtick [target-directory] [flags]
 | `--skip-symlinks` | Boolean | `false` | Exclude symbolic links |
 | `--skip-hidden` | Boolean | `false` | Exclude entries whose names start with a dot |
 | `--ignore`, `-i` | Repeatable glob | None | Exclude matching entries and skip their subtrees |
+| `--include` | Repeatable glob | All scanned entries | Keep matching entries and their ancestors |
 | `--title`, `-t` | String | Target directory name | Document title |
 | `--sort`, `-s` | `none`, `asc`, `desc` | `none` | Sort sibling entries by name, case-insensitively |
 | `--flat` | Boolean | `false` | List entries at one level using paths relative to the target directory |
@@ -80,13 +81,17 @@ pathtick [target-directory] [flags]
 | `--overwrite` | Boolean | `false` | Allow replacing existing export files |
 | `--help`, `-h` | Boolean | `false` | Show CLI help |
 
-### Ignore patterns
+### Filter patterns
 
-`--ignore` accepts one case-sensitive pattern per flag. A pattern without
+`--ignore` and `--include` each accept one case-sensitive pattern per flag. A pattern without
 `/`, such as `*.log`, matches entry names at any depth. A pattern with
 `/` matches a path relative to the target directory. Use `./cache`
-to match only the top-level `cache` entry. Matching directories and
-everything inside them are excluded.
+to match only the top-level `cache` entry.
+
+`--ignore` skips matching entries and their subtrees during scanning.
+`--include` then keeps entries that match any include pattern, along with
+their ancestors. A matching directory keeps only children that match or
+lead to a match.
 
 `*` matches zero or more characters within a path component, `?` matches
 one, and `**` can span multiple components. A whole `**/` component matches
@@ -96,4 +101,5 @@ slashes in path patterns on all platforms and quote patterns in your shell.
 
 ```sh
 pathtick ./project --stdout --ignore '*.log' -i './build' -i 'docs/**/draft?.md'
+pathtick ./project --stdout --include '*.md' --include './LICENSE' --ignore './vendor'
 ```

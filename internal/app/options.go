@@ -37,7 +37,8 @@ type ScanOptions struct {
 
 // FilterOptions controls which entries appear in the export.
 type FilterOptions struct {
-	Ignore []string
+	Ignore  []string
+	Include []string
 }
 
 // DisplayOptions controls the structure of the output document.

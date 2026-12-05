@@ -49,12 +49,20 @@ func Run(options Options, stdout io.Writer) error {
 	if err != nil {
 		return &InvalidOptionsError{err: fmt.Errorf("--ignore: %w", err)}
 	}
+	include, err := compilePathGlobs(options.Filter.Include)
+	if err != nil {
+		return &InvalidOptionsError{err: fmt.Errorf("--include: %w", err)}
+	}
 
 	// Scan the target directory and build a tree of its entries.
 	root, err := scan.ScanExcluding(ignore)
 	if err != nil {
 		return err
 	}
+	if include != nil {
+		applyInclude(root, include)
+	}
+
 	// Sort the tree according to the requested order.
 	if err := sortTree(root, options.Display.Sort); err != nil {
 		return err
