@@ -9,6 +9,9 @@ prebuilt binaries for 64-bit x86 Linux and Windows. Rename the download to
 `pathtick` (`pathtick.exe` on Windows) and put it on your `PATH`. On Linux,
 make it executable with `chmod +x pathtick`.
 
+The examples below use the current source checkout. Version `v0.1.0` supports
+Markdown export only.
+
 To install from a checkout, use the Go version specified in [go.mod](go.mod)
 and run this command from the repository root.
 
@@ -26,8 +29,14 @@ Replace `./project` with the directory you want to scan.
 pathtick ./project
 ```
 
-This writes `pathtick.md` to your current working directory. To export both
-formats under a custom name, run the following command.
+This writes `pathtick.md` to your current working directory. For a `project`
+directory containing `docs/guide.md`, the checklist looks like this.
+
+- [ ] `project`
+  - [ ] `docs`
+    - [ ] `guide.md`
+
+To export both formats under a custom name, run the following command.
 
 ```sh
 pathtick ./project --format both --output-name project-checklist
@@ -63,26 +72,27 @@ the export contains the title and no checklist entries.
 pathtick [target-directory] [flags]
 ```
 
-| Argument or flag | Accepted values | Default | Description |
+### Arguments
+
+`[target-directory]` is the directory to scan. It defaults to `.` (the current directory).
+
+### Scan
+
+| Flag | Accepted values | Default | Description |
 |---|---|---|---|
-| `[target-directory]` | Directory path | `.` | Directory to scan |
 | `--depth`, `-d` | Integer, with `-1` for unlimited | `-1` | Maximum scan depth |
 | `--skip-symlinks` | Boolean | `false` | Exclude symbolic links |
 | `--skip-hidden` | Boolean | `false` | Exclude entries whose names start with a dot |
+
+### Filter
+
+| Flag | Accepted values | Default | Description |
+|---|---|---|---|
 | `--ignore`, `-i` | Repeatable glob | None | Exclude matching entries and skip their subtrees |
 | `--include` | Repeatable glob | All scanned entries | Keep matching entries and their ancestors |
 | `--respect-gitignore` | Boolean | `false` | Apply `.gitignore` files and skip `.git` directories |
-| `--title`, `-t` | String | Target directory name | Document title |
-| `--sort`, `-s` | `none`, `asc`, `desc` | `none` | Sort sibling entries by name, case-insensitively |
-| `--flat` | Boolean | `false` | List entries at one level using paths relative to the target directory |
-| `--format`, `-f` | `md`, `html`, `both` | `md` | Export format |
-| `--output-dir`, `-o` | Directory path | `.` | Directory where files are written |
-| `--output-name`, `-n` | String | `pathtick` | Output filename without its extension |
-| `--stdout` | Boolean | `false` | Write one Markdown or HTML export to standard output |
-| `--overwrite` | Boolean | `false` | Allow replacing existing export files |
-| `--help`, `-h` | Boolean | `false` | Show CLI help |
 
-### Filter patterns
+#### Filter patterns
 
 `--ignore` and `--include` each accept one case-sensitive pattern per flag. A pattern without
 `/`, such as `*.log`, matches entry names at any depth. A pattern with
@@ -105,7 +115,7 @@ pathtick ./project --stdout --ignore '*.log' -i './build' -i 'docs/**/draft?.md'
 pathtick ./project --stdout --include '*.md' --include './LICENSE' --ignore './vendor'
 ```
 
-### Git ignore rules
+#### Git ignore rules
 
 Use `--respect-gitignore` to apply `.gitignore` files in the target directory
 and its descendants and skip `.git` directories at any depth. The rules
@@ -121,3 +131,29 @@ PathTick applies both `.gitignore` and `--ignore` during traversal.
 ```sh
 pathtick ./project --stdout --respect-gitignore --include '*.md'
 ```
+
+### Display
+
+| Flag | Accepted values | Default | Description |
+|---|---|---|---|
+| `--title`, `-t` | String | Target directory name | Document title |
+| `--sort`, `-s` | `none`, `asc`, `desc` | `none` | Sort sibling entries by name, case-insensitively |
+| `--flat` | Boolean | `false` | List entries at one level using paths relative to the target directory |
+
+### Output
+
+| Flag | Accepted values | Default | Description |
+|---|---|---|---|
+| `--format`, `-f` | `md`, `html`, `both` | `md` | Export format |
+| `--output-dir`, `-o` | Directory path | `.` | Directory where files are written |
+| `--output-name`, `-n` | String | `pathtick` | Output filename without its extension |
+| `--stdout` | Boolean | `false` | Write one Markdown or HTML export to standard output |
+| `--overwrite` | Boolean | `false` | Allow replacing existing export files |
+
+With `--stdout`, choose `md` (the default) or `html`. Combining `--stdout`
+with `--format both`, `--output-dir`, `--output-name`, or `--overwrite`
+returns a usage error.
+
+### Help
+
+Use `--help` (`-h`) to show CLI help.
