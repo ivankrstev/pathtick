@@ -530,6 +530,7 @@ func TestRootCmdHelpListsFlagGroups(t *testing.T) {
 		"Scan:",
 		"--skip-symlinks",
 		"--skip-hidden",
+		"Filter:",
 		"--ignore",
 		"--include",
 		"--respect-gitignore",

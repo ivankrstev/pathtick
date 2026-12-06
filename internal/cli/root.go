@@ -75,6 +75,8 @@ func NewRootCmd() *cobra.Command {
 	flags.IntVarP(&options.Scan.Depth, "depth", "d", options.Scan.Depth, "Maximum directory traversal depth; -1 means unlimited")
 	flags.BoolVar(&options.Scan.SkipSymlinks, "skip-symlinks", options.Scan.SkipSymlinks, "Exclude symbolic link entries")
 	flags.BoolVar(&options.Scan.SkipHidden, "skip-hidden", options.Scan.SkipHidden, "Exclude entries whose names start with a dot")
+
+	// Filter
 	flags.StringArrayVarP(&options.Filter.Ignore, "ignore", "i", options.Filter.Ignore, "Exclude entries matching a `glob` (repeatable)")
 	flags.StringArrayVar(&options.Filter.Include, "include", options.Filter.Include, "Keep entries matching a `glob` and their ancestors (repeatable)")
 	flags.BoolVar(&options.Filter.RespectGitIgnore, "respect-gitignore", options.Filter.RespectGitIgnore, "Apply .gitignore rules and skip .git directories")
@@ -108,6 +110,12 @@ func NewRootCmd() *cobra.Command {
 			"depth",
 			"skip-symlinks",
 			"skip-hidden",
+		)
+
+		printFlagGroup(
+			out,
+			"Filter",
+			helpFlags,
 			"ignore",
 			"include",
 			"respect-gitignore",
