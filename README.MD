@@ -71,6 +71,7 @@ pathtick [target-directory] [flags]
 | `--skip-hidden` | Boolean | `false` | Exclude entries whose names start with a dot |
 | `--ignore`, `-i` | Repeatable glob | None | Exclude matching entries and skip their subtrees |
 | `--include` | Repeatable glob | All scanned entries | Keep matching entries and their ancestors |
+| `--respect-gitignore` | Boolean | `false` | Apply `.gitignore` files and skip `.git` directories |
 | `--title`, `-t` | String | Target directory name | Document title |
 | `--sort`, `-s` | `none`, `asc`, `desc` | `none` | Sort sibling entries by name, case-insensitively |
 | `--flat` | Boolean | `false` | List entries at one level using paths relative to the target directory |
@@ -102,4 +103,21 @@ slashes in path patterns on all platforms and quote patterns in your shell.
 ```sh
 pathtick ./project --stdout --ignore '*.log' -i './build' -i 'docs/**/draft?.md'
 pathtick ./project --stdout --include '*.md' --include './LICENSE' --ignore './vendor'
+```
+
+### Git ignore rules
+
+Use `--respect-gitignore` to apply `.gitignore` files in the target directory
+and its descendants and skip `.git` directories at any depth. The rules
+also work outside Git repositories. The
+last matching rule wins, with rules in deeper directories taking precedence
+within their own subtree. A `!` rule can re-include an entry when its parent
+directories are still being scanned.
+
+PathTick applies both `.gitignore` and `--ignore` during traversal.
+`--include` filters the entries that survive both. The flag uses only
+`.gitignore` files within the scan target.
+
+```sh
+pathtick ./project --stdout --respect-gitignore --include '*.md'
 ```

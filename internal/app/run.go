@@ -20,9 +20,10 @@ func Run(options Options, stdout io.Writer) error {
 	}
 
 	scan, err := scanner.PrepareScan(options.TargetDir, scanner.Options{
-		MaxDepth:     options.Scan.Depth,
-		SkipSymlinks: options.Scan.SkipSymlinks,
-		SkipHidden:   options.Scan.SkipHidden,
+		MaxDepth:         options.Scan.Depth,
+		SkipSymlinks:     options.Scan.SkipSymlinks,
+		SkipHidden:       options.Scan.SkipHidden,
+		RespectGitIgnore: options.Filter.RespectGitIgnore,
 	})
 	if err != nil {
 		return err

@@ -8,6 +8,7 @@ import (
 	"strings"
 	"syscall"
 
+	"github.com/git-pkgs/gitignore"
 	"github.com/ivankrstev/pathtick/internal/tree"
 )
 
@@ -59,9 +60,10 @@ func ScanWithDepth(targetDir string, maxDepth int) (*tree.Node, error) {
 
 // Options controls traversal and filtering of a target directory's entries.
 type Options struct {
-	MaxDepth     int // The root is at depth 0. Use -1 for unlimited traversal.
-	SkipSymlinks bool
-	SkipHidden   bool
+	MaxDepth         int // The root is at depth 0. Use -1 for unlimited traversal.
+	SkipSymlinks     bool
+	SkipHidden       bool
+	RespectGitIgnore bool
 }
 
 // PreparedScan holds the resolved root and options for a directory scan.
@@ -113,7 +115,11 @@ func (scan *PreparedScan) Scan() (*tree.Node, error) {
 // ScanExcluding skips matching entries before descending into directories.
 // The predicate receives slash-separated paths relative to the scan root.
 func (scan *PreparedScan) ScanExcluding(exclude func(relativePath string) bool) (*tree.Node, error) {
-	children, err := scanChildren(scan.rootPath, ".", 0, scan.options, exclude)
+	var gitRules *gitignore.Matcher
+	if scan.options.RespectGitIgnore {
+		gitRules = gitignore.New("")
+	}
+	children, err := scanChildren(scan.rootPath, ".", 0, scan.options, exclude, gitRules)
 	if err != nil {
 		return nil, err
 	}
@@ -134,6 +140,7 @@ func scanChildren(
 	directoryDepth int,
 	options Options,
 	exclude func(relativePath string) bool,
+	gitRules *gitignore.Matcher,
 ) ([]*tree.Node, error) {
 	if options.MaxDepth >= 0 && directoryDepth >= options.MaxDepth {
 		return nil, nil
@@ -142,6 +149,11 @@ func scanChildren(
 	entries, err := readDirectoryEntries(directoryPath)
 	if err != nil {
 		return nil, err
+	}
+	if gitRules != nil {
+		if err := loadGitIgnore(gitRules, directoryPath, relativePath, entries); err != nil {
+			return nil, err
+		}
 	}
 
 	children := make([]*tree.Node, 0, len(entries))
@@ -155,10 +167,17 @@ func scanChildren(
 		if options.SkipSymlinks && isSymlink {
 			continue
 		}
+		isDir := entry.IsDir()
+		if options.RespectGitIgnore && isDir && name == ".git" {
+			continue
+		}
 
 		childRelativePath := filepath.Join(relativePath, name)
 		slashPath := filepath.ToSlash(childRelativePath)
 		if exclude != nil && exclude(slashPath) {
+			continue
+		}
+		if gitRules != nil && gitRules.MatchPath(slashPath, isDir) {
 			continue
 		}
 
@@ -172,7 +191,7 @@ func scanChildren(
 		case isSymlink:
 			node.Kind = tree.KindSymlink
 
-		case entry.IsDir():
+		case isDir:
 			node.Kind = tree.KindDirectory
 
 			childPath := filepath.Join(directoryPath, name)
@@ -183,6 +202,7 @@ func scanChildren(
 				directoryDepth+1,
 				options,
 				exclude,
+				gitRules,
 			)
 
 			if err != nil {

@@ -532,6 +532,7 @@ func TestRootCmdHelpListsFlagGroups(t *testing.T) {
 		"--skip-hidden",
 		"--ignore",
 		"--include",
+		"--respect-gitignore",
 		"depth",
 		"Display:",
 		"--sort",
