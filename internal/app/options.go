@@ -8,7 +8,6 @@ import (
 // Defaults. Flag registration should reuse these instead of repeating literals.
 const (
 	DefaultTargetDir = "."
-	DefaultOutputDir = "."
 	DefaultBaseName  = "pathtick"
 
 	// UnlimitedDepth disables the depth limit.
@@ -52,7 +51,7 @@ type DisplayOptions struct {
 // OutputOptions controls the output format and destination.
 type OutputOptions struct {
 	Format    OutputFormat
-	Dir       string
+	Dir       string // empty = write to the target directory
 	BaseName  string // file name stem; the format supplies the extension
 	Stdout    bool
 	Overwrite bool
@@ -78,7 +77,6 @@ func DefaultOptions() Options {
 		},
 		Output: OutputOptions{
 			Format:   FormatMarkdown,
-			Dir:      DefaultOutputDir,
 			BaseName: DefaultBaseName,
 		},
 	}

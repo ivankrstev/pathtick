@@ -15,7 +15,6 @@ func TestDefaultOptions(t *testing.T) {
 			Depth: -1,
 		},
 		Output: app.OutputOptions{
-			Dir:       ".",
 			BaseName:  "pathtick",
 			Format:    app.FormatMarkdown,
 			Stdout:    false,

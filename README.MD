@@ -29,7 +29,7 @@ Replace `./project` with the directory you want to scan.
 pathtick ./project
 ```
 
-This writes `pathtick.md` to your current working directory. For a `project`
+This writes `./project/pathtick.md`. For a `project`
 directory containing `docs/guide.md`, the checklist looks like this.
 
 - [ ] `project`
@@ -42,7 +42,7 @@ To export both formats under a custom name, run the following command.
 pathtick ./project --format both --output-name project-checklist
 ```
 
-Open `project-checklist.html` in a browser to tick items and save progress
+Open `./project/project-checklist.html` in a browser to tick items and save progress
 locally when browser storage is available. You can export that progress as JSON
 and import it into another browser.
 
@@ -145,10 +145,13 @@ pathtick ./project --stdout --respect-gitignore --include '*.md'
 | Flag | Accepted values | Default | Description |
 |---|---|---|---|
 | `--format`, `-f` | `md`, `html`, `both` | `md` | Export format |
-| `--output-dir`, `-o` | Directory path | `.` | Directory where files are written |
+| `--output-dir`, `-o` | Directory path | Target directory | Directory where files are written. Relative paths are resolved from the current working directory. |
 | `--output-name`, `-n` | String | `pathtick` | Output filename without its extension |
 | `--stdout` | Boolean | `false` | Write one Markdown or HTML export to standard output |
 | `--overwrite` | Boolean | `false` | Allow replacing existing export files |
+
+When using the default output directory, PathTick excludes the files it is about
+to write from the checklist, including when you rerun an export with `--overwrite`.
 
 With `--stdout`, choose `md` (the default) or `html`. Combining `--stdout`
 with `--format both`, `--output-dir`, `--output-name`, or `--overwrite`

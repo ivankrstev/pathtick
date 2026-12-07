@@ -377,6 +377,53 @@ func TestRootCmdBothFormat(t *testing.T) {
 	}
 }
 
+func TestRootCmdDefaultsOutputToTargetDirectory(t *testing.T) {
+	projectDir := createProject(t)
+	workingDir := filepath.Dir(projectDir)
+	t.Chdir(workingDir)
+
+	for _, flags := range [][]string{nil, {"--overwrite"}} {
+		command := cli.NewRootCmd()
+		command.SetArgs(append([]string{"./project", "--format", "both"}, flags...))
+		if err := command.Execute(); err != nil {
+			t.Fatalf("Execute() with %v error = %v", flags, err)
+		}
+	}
+
+	for _, name := range []string{"pathtick.md", "pathtick.html"} {
+		data, err := os.ReadFile(filepath.Join(projectDir, name))
+		if err != nil {
+			t.Fatalf("read %s from the target directory: %v", name, err)
+		}
+		if !strings.Contains(string(data), "README") ||
+			strings.Contains(string(data), `- [ ] pathtick\.`) ||
+			strings.Contains(string(data), `data-relative-path="pathtick.`) {
+			t.Errorf("%s should list README.md and omit the generated exports", name)
+		}
+		if _, err := os.Stat(filepath.Join(workingDir, name)); !errors.Is(err, os.ErrNotExist) {
+			t.Errorf("stat %s in the working directory = %v, want os.ErrNotExist", name, err)
+		}
+	}
+}
+
+func TestRootCmdOutputDirCanSelectWorkingDirectory(t *testing.T) {
+	projectDir := createProject(t)
+	workingDir := filepath.Dir(projectDir)
+	t.Chdir(workingDir)
+
+	command := cli.NewRootCmd()
+	command.SetArgs([]string{"./project", "--output-dir", "."})
+	if err := command.Execute(); err != nil {
+		t.Fatalf("Execute() error = %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(workingDir, "pathtick.md")); err != nil {
+		t.Fatalf("stat output in the working directory: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(projectDir, "pathtick.md")); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("stat output in the target directory = %v, want os.ErrNotExist", err)
+	}
+}
+
 func TestRootCmdFlatBothFormats(t *testing.T) {
 	projectDir := filepath.Join(t.TempDir(), "project")
 	for _, dir := range []string{"alpha", "zeta"} {

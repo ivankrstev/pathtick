@@ -48,6 +48,9 @@ func NewRootCmd() *cobra.Command {
 					}
 				}
 			}
+			if cmd.Flags().Changed("output-dir") && options.Output.Dir == "" {
+				return errors.New("output directory must not be empty")
+			}
 
 			return nil
 		},
@@ -88,7 +91,7 @@ func NewRootCmd() *cobra.Command {
 
 	// Output
 	flags.VarP(&options.Output.Format, "format", "f", "Output format")
-	flags.StringVarP(&options.Output.Dir, "output-dir", "o", options.Output.Dir, "Directory to write the output files")
+	flags.StringVarP(&options.Output.Dir, "output-dir", "o", options.Output.Dir, "Directory to write the output files (defaults to the target directory)")
 	flags.StringVarP(&options.Output.BaseName, "output-name", "n", options.Output.BaseName, "Base name for the output files (without extension)")
 	flags.BoolVar(&options.Output.Stdout, "stdout", options.Output.Stdout, "Write output to stdout instead of files")
 	flags.BoolVar(&options.Output.Overwrite, "overwrite", options.Output.Overwrite, "Overwrite existing output files")

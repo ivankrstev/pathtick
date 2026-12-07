@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"path/filepath"
 	"sort"
 	"strings"
 
@@ -34,15 +35,26 @@ func Run(options Options, stdout io.Writer) error {
 		return err
 	}
 
+	outputDir := options.Output.Dir
+	var outputNames map[string]bool
 	if !options.Output.Stdout {
-		_, err := output.ResolveTargets(
-			options.Output.Dir,
+		if outputDir == "" {
+			outputDir = filepath.Clean(options.TargetDir)
+		}
+		targets, err := output.ResolveTargets(
+			outputDir,
 			options.Output.BaseName,
 			options.Output.Overwrite,
 			extensions,
 		)
 		if err != nil {
 			return err
+		}
+		if options.Output.Dir == "" {
+			outputNames = make(map[string]bool, len(targets))
+			for _, target := range targets {
+				outputNames[filepath.Base(target)] = true
+			}
 		}
 	}
 
@@ -56,7 +68,9 @@ func Run(options Options, stdout io.Writer) error {
 	}
 
 	// Scan the target directory and build a tree of its entries.
-	root, err := scan.ScanExcluding(ignore)
+	root, err := scan.ScanExcluding(func(relativePath string) bool {
+		return outputNames[relativePath] || (ignore != nil && ignore(relativePath))
+	})
 	if err != nil {
 		return err
 	}
@@ -92,7 +106,7 @@ func Run(options Options, stdout io.Writer) error {
 	}
 
 	return output.WriteFiles(
-		options.Output.Dir,
+		outputDir,
 		options.Output.BaseName,
 		options.Output.Overwrite,
 		outputs,
