@@ -149,6 +149,7 @@ func NewRootCmd() *cobra.Command {
 			"Help",
 			helpFlags,
 			"help",
+			"version",
 		)
 	})
 

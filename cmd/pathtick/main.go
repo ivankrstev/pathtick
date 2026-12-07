@@ -8,8 +8,11 @@ import (
 	"github.com/ivankrstev/pathtick/internal/cli"
 )
 
+var version = "dev"
+
 func main() {
 	command := cli.NewRootCmd()
+	command.Version = version
 
 	if err := command.Execute(); err != nil {
 		fmt.Fprintln(os.Stderr, "Error:", err)
