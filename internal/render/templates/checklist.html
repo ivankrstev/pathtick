@@ -1,0 +1,247 @@
+{{- define "node" -}}
+{{indent .Depth}}<li><label data-relative-path="{{.RelativePath}}"><input type="checkbox"> {{.Name}}</label>{{if .Children}}
+{{indent .Depth}}  <ul>
+{{range .Children}}{{template "node" .}}
+{{end}}{{indent .Depth}}  </ul>
+{{indent .Depth}}</li>
+{{- else}}</li>{{end}}
+{{- end -}}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Title}}</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --page-bg: #fff;
+      --text-color: #222;
+      --muted-color: #555;
+      --surface-color: #fff;
+      --surface-alt: #f7f7f7;
+      --border-color: #aaa;
+      --button-border: #777;
+      --shadow-color: rgba(0, 0, 0, 0.2);
+      --panel-shadow: rgba(0, 0, 0, 0.25);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --page-bg: #181a1b;
+        --text-color: #e8e6e3;
+        --muted-color: #b8b3aa;
+        --surface-color: #242628;
+        --surface-alt: #303336;
+        --border-color: #62676b;
+        --button-border: #737a7e;
+        --shadow-color: rgba(0, 0, 0, 0.55);
+        --panel-shadow: rgba(0, 0, 0, 0.5);
+      }
+    }
+    body { background: var(--page-bg); color: var(--text-color); font-family: system-ui, sans-serif; line-height: 1.5; margin: 2rem auto; max-width: 52rem; padding: 0 1rem 5rem; }
+    ul { list-style: none; padding-left: 1.5rem; }
+    li { margin: 0.25rem 0; }
+    label { white-space: pre-wrap; }
+    input { margin-right: 0.5rem; }
+    #save-status { color: var(--muted-color); font-size: 0.9rem; }
+    .progress-help { position: fixed; right: 1rem; bottom: 1rem; z-index: 1000; }
+    #progress-help-toggle { position: relative; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; cursor: pointer; border: 1px solid var(--button-border); border-radius: 50%; background: var(--surface-color); color: var(--text-color); font: inherit; font-size: 1.5rem; font-weight: 700; box-shadow: 0 0.2rem 0.8rem var(--shadow-color); }
+    #progress-help-toggle::after { content: attr(aria-label); position: absolute; right: calc(100% + 0.65rem); bottom: 50%; transform: translateY(50%); visibility: hidden; opacity: 0; pointer-events: none; white-space: nowrap; border-radius: 0.3rem; background: var(--text-color); color: var(--page-bg); padding: 0.4rem 0.6rem; font-size: 0.85rem; font-weight: 400; transition: opacity 0.1s ease; }
+    #progress-help-toggle:hover::after, #progress-help-toggle:focus-visible::after { visibility: visible; opacity: 1; }
+    #progress-help-panel { position: absolute; right: 0; bottom: calc(100% + 0.5rem); box-sizing: border-box; width: min(22rem, calc(100vw - 2rem)); max-height: min(60vh, 24rem); overflow: auto; border: 1px solid var(--border-color); border-radius: 0.5rem; background: var(--surface-color); color: var(--text-color); padding: 1rem; box-shadow: 0 0.5rem 1.5rem var(--panel-shadow); }
+    .progress-help-header { display: flex; align-items: start; justify-content: space-between; gap: 1rem; }
+    .progress-help-header h2 { margin: 0; font-size: 1rem; }
+    #progress-help-panel p { margin-bottom: 0; }
+    .progress-help-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+    .progress-help-actions button { cursor: pointer; border: 1px solid var(--button-border); border-radius: 0.3rem; background: var(--surface-alt); color: var(--text-color); padding: 0.45rem 0.65rem; font: inherit; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>{{.Title}}</h1>
+    <ul>
+{{range .Entries}}{{template "node" .}}
+{{end}}    </ul>
+    <p id="save-status" role="status" aria-live="polite">Progress saves in this browser when storage is available.</p>
+  </main>
+  <div class="progress-help">
+    <button id="progress-help-toggle" type="button" aria-label="Progress info" aria-expanded="false" aria-controls="progress-help-panel">?</button>
+    <aside id="progress-help-panel" aria-labelledby="progress-help-title" hidden>
+      <div class="progress-help-header">
+        <h2 id="progress-help-title" tabindex="-1">About saved progress</h2>
+        <button id="progress-help-close" type="button">Close</button>
+      </div>
+      <p>Progress autosaves in this browser for this HTML file. Use Export JSON to carry it to another browser, then import that file there. The HTML file itself is not changed.</p>
+      <div class="progress-help-actions">
+        <button id="progress-export" type="button">Export JSON</button>
+        <button id="progress-import" type="button">Import JSON</button>
+        <input id="progress-import-file" type="file" accept=".json,application/json" hidden>
+      </div>
+    </aside>
+  </div>
+  <script>
+    (() => {
+      const storageKey = "pathtick:checklist:" + window.location.pathname;
+      const status = document.getElementById("save-status");
+      const labels = document.querySelectorAll("label[data-relative-path]");
+      let progress = Object.create(null);
+      const helpToggle = document.getElementById("progress-help-toggle");
+      const helpPanel = document.getElementById("progress-help-panel");
+      const helpTitle = document.getElementById("progress-help-title");
+      const helpClose = document.getElementById("progress-help-close");
+      const progressExport = document.getElementById("progress-export");
+      const progressImport = document.getElementById("progress-import");
+      const progressImportFile = document.getElementById("progress-import-file");
+      const entries = Array.from(labels, (label) => ({
+        checkbox: label.querySelector("input[type=checkbox]"),
+        path: label.dataset.relativePath,
+      }));
+      let storageAvailable = true;
+
+      const saveProgress = () => {
+        try {
+          window.localStorage.setItem(storageKey, JSON.stringify(progress));
+          status.textContent = "Progress saved in this browser.";
+          return true;
+        } catch {
+          status.textContent = "Browser storage is unavailable; progress will not persist.";
+          return false;
+        }
+      };
+
+      const closeHelp = () => {
+        helpPanel.hidden = true;
+        helpToggle.setAttribute("aria-expanded", "false");
+      };
+
+      helpToggle.addEventListener("click", () => {
+        const open = helpToggle.getAttribute("aria-expanded") !== "true";
+        helpPanel.hidden = !open;
+        helpToggle.setAttribute("aria-expanded", String(open));
+        if (open) {
+          helpTitle.focus();
+        }
+      });
+      helpClose.addEventListener("click", () => {
+        closeHelp();
+        helpToggle.focus();
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && !helpPanel.hidden) {
+          closeHelp();
+          helpToggle.focus();
+        }
+      });
+
+      try {
+        const saved = window.localStorage.getItem(storageKey);
+        if (saved) {
+          try {
+            const parsed = JSON.parse(saved);
+            if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+              for (const [path, checked] of Object.entries(parsed)) {
+                progress[path] = checked === true;
+              }
+            }
+          } catch {}
+        }
+      } catch {
+        storageAvailable = false;
+      }
+
+      if (!storageAvailable) {
+        status.textContent = "Browser storage is unavailable; progress will not persist.";
+      }
+
+      for (const { checkbox, path } of entries) {
+        checkbox.checked = progress[path] === true;
+        checkbox.addEventListener("change", () => {
+          progress[path] = checkbox.checked;
+          saveProgress();
+        });
+      }
+
+      progressExport.addEventListener("click", () => {
+        try {
+          const items = Object.create(null);
+          for (const { checkbox, path } of entries) {
+            items[path] = checkbox.checked;
+          }
+
+          const data = {
+            format: "pathtick-progress",
+            version: 1,
+            items,
+          };
+          const blob = new Blob([JSON.stringify(data, null, 2) + "\n"], {
+            type: "application/json",
+          });
+          const url = window.URL.createObjectURL(blob);
+          const download = document.createElement("a");
+          download.href = url;
+          download.download = "pathtick-progress.json";
+          download.hidden = true;
+          document.body.appendChild(download);
+          download.click();
+          download.remove();
+          window.setTimeout(() => window.URL.revokeObjectURL(url), 1000);
+          status.textContent = "Progress exported to pathtick-progress.json.";
+        } catch {
+          status.textContent = "Could not export progress JSON.";
+        }
+      });
+
+      progressImport.addEventListener("click", () => progressImportFile.click());
+      progressImportFile.addEventListener("change", async () => {
+        const file = progressImportFile.files && progressImportFile.files[0];
+        if (!file) {
+          return;
+        }
+
+        try {
+          const data = JSON.parse(await file.text());
+          if (
+            !data ||
+            typeof data !== "object" ||
+            Array.isArray(data) ||
+            data.format !== "pathtick-progress" ||
+            data.version !== 1 ||
+            !data.items ||
+            typeof data.items !== "object" ||
+            Array.isArray(data.items)
+          ) {
+            throw new Error("unsupported progress file");
+          }
+
+          const importedItems = Object.create(null);
+          for (const [path, checked] of Object.entries(data.items)) {
+            if (typeof checked !== "boolean") {
+              throw new Error("progress values must be booleans");
+            }
+            importedItems[path] = checked;
+          }
+
+          // Replace progress for the current checklist. Paths missing from the
+          // import become unchecked, and paths outside this checklist are discarded.
+          progress = Object.create(null);
+          for (const { checkbox, path } of entries) {
+            const checked = importedItems[path] === true;
+            progress[path] = checked;
+            checkbox.checked = checked;
+          }
+
+          if (saveProgress()) {
+            status.textContent = "Progress imported and saved in this browser.";
+          } else {
+            status.textContent = "Progress imported; browser storage is unavailable.";
+          }
+        } catch {
+          status.textContent = "Could not import progress. Choose a valid PathTick progress JSON file.";
+        } finally {
+          progressImportFile.value = "";
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

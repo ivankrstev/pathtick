@@ -203,3 +203,56 @@ func TestWriteOutputFilesChecksAllTargetsBeforeWriting(t *testing.T) {
 		t.Errorf("existing HTML file contents = %q, want %q", string(got), existingContents)
 	}
 }
+
+func TestWriteOutputFilesRejectsNonRegularOverwriteTargets(t *testing.T) {
+	tests := []struct {
+		name   string
+		create func(t *testing.T, path string)
+	}{
+		{
+			name: "directory",
+			create: func(t *testing.T, path string) {
+				if err := os.Mkdir(path, 0o755); err != nil {
+					t.Fatalf("create directory: %v", err)
+				}
+			},
+		},
+		{
+			name: "symlink",
+			create: func(t *testing.T, path string) {
+				if err := os.Symlink("PathTick.md", path); err != nil {
+					t.Skipf("cannot create symlink: %v", err)
+				}
+			},
+		},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			outputDir := t.TempDir()
+			markdownPath := filepath.Join(outputDir, "PathTick.md")
+			const originalMarkdown = "original markdown"
+			if err := os.WriteFile(markdownPath, []byte(originalMarkdown), 0o644); err != nil {
+				t.Fatalf("create existing Markdown file: %v", err)
+			}
+			htmlPath := filepath.Join(outputDir, "PathTick.html")
+			test.create(t, htmlPath)
+
+			err := output.WriteFiles(outputDir, "PathTick", true, []output.File{
+				{Extension: "md", Data: []byte("new markdown")},
+				{Extension: "html", Data: []byte("new html")},
+			})
+			if err == nil || !strings.Contains(err.Error(), "must be a regular file") {
+				t.Fatalf("WriteFiles() error = %v, want an error for a non-regular file", err)
+			}
+
+			got, err := os.ReadFile(markdownPath)
+			if err != nil {
+				t.Fatalf("read existing Markdown file: %v", err)
+			}
+			if string(got) != originalMarkdown {
+				t.Errorf("Markdown contents = %q, want %q", got, originalMarkdown)
+			}
+		})
+	}
+}

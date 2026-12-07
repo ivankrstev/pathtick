@@ -80,6 +80,126 @@ func TestScanDirectoryNestedTree(t *testing.T) {
 	}
 }
 
+func TestScanExcludingPrunesDirectories(t *testing.T) {
+	targetDir := t.TempDir()
+	skippedDir := filepath.Join(targetDir, "skip")
+	if err := os.Mkdir(skippedDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(skippedDir, "inside.txt"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(targetDir, "keep.txt"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	scan, err := scanner.PrepareScan(targetDir, scanner.Options{MaxDepth: -1})
+	if err != nil {
+		t.Fatalf("PrepareScan() error = %v", err)
+	}
+	root, err := scan.ScanExcluding(func(relativePath string) bool {
+		if relativePath == "skip/inside.txt" {
+			t.Error("scanner visited an entry inside the excluded directory")
+		}
+		return relativePath == "skip"
+	})
+	if err != nil {
+		t.Fatalf("ScanExcluding() error = %v", err)
+	}
+	if len(root.Children) != 1 || root.Children[0].RelativePath != "keep.txt" {
+		t.Errorf("ScanExcluding() paths = %v, want only the root and keep.txt", nodePaths(collectNodes(root)))
+	}
+}
+
+func TestScanWithDepth(t *testing.T) {
+	targetDir := t.TempDir()
+	level1Dir := filepath.Join(targetDir, "level1")
+	level2Dir := filepath.Join(level1Dir, "level2")
+	level3Dir := filepath.Join(level2Dir, "level3")
+
+	if err := os.MkdirAll(level3Dir, 0o755); err != nil {
+		t.Fatalf("create nested directories: %v", err)
+	}
+	for path, contents := range map[string]string{
+		filepath.Join(targetDir, "root.txt"):     "root",
+		filepath.Join(level1Dir, "inside.txt"):   "level1",
+		filepath.Join(level2Dir, "deep.txt"):     "level2",
+		filepath.Join(level3Dir, "furthest.txt"): "level3",
+	} {
+		if err := os.WriteFile(path, []byte(contents), 0o644); err != nil {
+			t.Fatalf("create file %q: %v", path, err)
+		}
+	}
+
+	tests := []struct {
+		name      string
+		maxDepth  int
+		wantPaths []string
+	}{
+		{
+			name:     "unlimited",
+			maxDepth: -1,
+			wantPaths: []string{
+				".",
+				"root.txt",
+				"level1",
+				"level1/inside.txt",
+				"level1/level2",
+				"level1/level2/deep.txt",
+				"level1/level2/level3",
+				"level1/level2/level3/furthest.txt",
+			},
+		},
+		{
+			name:     "depth zero includes only the root",
+			maxDepth: 0,
+			wantPaths: []string{
+				".",
+			},
+		},
+		{
+			name:     "depth one includes immediate entries",
+			maxDepth: 1,
+			wantPaths: []string{
+				".",
+				"root.txt",
+				"level1",
+			},
+		},
+		{
+			name:     "depth two includes entries two levels below root",
+			maxDepth: 2,
+			wantPaths: []string{
+				".",
+				"root.txt",
+				"level1",
+				"level1/inside.txt",
+				"level1/level2",
+			},
+		},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			got, err := scanner.ScanWithDepth(targetDir, test.maxDepth)
+			if err != nil {
+				t.Fatalf("ScanWithDepth() error = %v", err)
+			}
+
+			gotNodes := collectNodes(got)
+			if len(gotNodes) != len(test.wantPaths) {
+				t.Fatalf("ScanWithDepth() returned paths %v, want %v", nodePaths(gotNodes), test.wantPaths)
+			}
+
+			for _, path := range test.wantPaths {
+				if _, ok := gotNodes[path]; !ok {
+					t.Errorf("ScanWithDepth() missing node at relative path %q", path)
+				}
+			}
+		})
+	}
+}
+
 func TestScanDirectoryRejectsMissingPath(t *testing.T) {
 	missingPath := filepath.Join(t.TempDir(), "missing")
 
@@ -150,6 +270,96 @@ func TestScanDirectoryDoesNotFollowDirectorySymlink(t *testing.T) {
 	}
 	if _, ok := nodes["linked/inside.txt"]; ok {
 		t.Error("Scan() traversed the directory symlink")
+	}
+}
+
+func TestScanWithOptionsTraversalFilters(t *testing.T) {
+	targetDir := t.TempDir()
+	for _, dir := range []string{".cache", "nested"} {
+		if err := os.MkdirAll(filepath.Join(targetDir, dir), 0o755); err != nil {
+			t.Fatalf("create directory %q: %v", dir, err)
+		}
+	}
+	for _, path := range []string{
+		"README.md",
+		".cache/inside.txt",
+		"nested/inside.txt",
+		"nested/.settings",
+	} {
+		if err := os.WriteFile(filepath.Join(targetDir, path), nil, 0o644); err != nil {
+			t.Fatalf("create file %q: %v", path, err)
+		}
+	}
+	for path, target := range map[string]string{
+		"file-link":          "README.md",
+		"directory-link":     "nested",
+		"nested/broken-link": "missing",
+		".hidden-link":       "README.md",
+	} {
+		if err := os.Symlink(filepath.Join(targetDir, target), filepath.Join(targetDir, path)); err != nil {
+			t.Skipf("cannot create symlink %q in this environment: %v", path, err)
+		}
+	}
+
+	tests := []struct {
+		name         string
+		skipHidden   bool
+		skipSymlinks bool
+		wantPaths    []string
+	}{
+		{
+			name: "defaults include hidden entries and symlinks",
+			wantPaths: []string{
+				".", "README.md", ".cache", ".cache/inside.txt",
+				"nested", "nested/inside.txt", "nested/.settings",
+				"file-link", "directory-link", "nested/broken-link", ".hidden-link",
+			},
+		},
+		{
+			name:       "skip hidden entries",
+			skipHidden: true,
+			wantPaths: []string{
+				".", "README.md", "nested", "nested/inside.txt",
+				"file-link", "directory-link", "nested/broken-link",
+			},
+		},
+		{
+			name:         "skip symlinks",
+			skipSymlinks: true,
+			wantPaths: []string{
+				".", "README.md", ".cache", ".cache/inside.txt",
+				"nested", "nested/inside.txt", "nested/.settings",
+			},
+		},
+		{
+			name:         "skip hidden entries and symlinks",
+			skipHidden:   true,
+			skipSymlinks: true,
+			wantPaths:    []string{".", "README.md", "nested", "nested/inside.txt"},
+		},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			got, err := scanner.ScanWithOptions(targetDir, scanner.Options{
+				MaxDepth:     -1,
+				SkipHidden:   test.skipHidden,
+				SkipSymlinks: test.skipSymlinks,
+			})
+			if err != nil {
+				t.Fatalf("ScanWithOptions() error = %v", err)
+			}
+
+			gotNodes := collectNodes(got)
+			if len(gotNodes) != len(test.wantPaths) {
+				t.Fatalf("ScanWithOptions() returned paths %v, want %v", nodePaths(gotNodes), test.wantPaths)
+			}
+			for _, path := range test.wantPaths {
+				if _, ok := gotNodes[path]; !ok {
+					t.Errorf("ScanWithOptions() missing node at relative path %q", path)
+				}
+			}
+		})
 	}
 }
 

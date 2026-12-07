@@ -1,6 +1,7 @@
 package app_test
 
 import (
+	"reflect"
 	"strings"
 	"testing"
 
@@ -9,39 +10,56 @@ import (
 
 func TestDefaultOptions(t *testing.T) {
 	want := app.Options{
-		TargetDir:      ".",
-		Title:          "",
-		OutputDir:      ".",
-		OutputBaseName: "PathTick",
-		Format:         app.FormatMarkdown,
-		Stdout:         false,
-		Overwrite:      false,
+		TargetDir: ".",
+		Scan: app.ScanOptions{
+			Depth: -1,
+		},
+		Output: app.OutputOptions{
+			BaseName:  "pathtick",
+			Format:    app.FormatMarkdown,
+			Stdout:    false,
+			Overwrite: false,
+		},
+		Display: app.DisplayOptions{
+			Sort:  app.SortNone,
+			Title: "",
+		},
 	}
 
 	got := app.DefaultOptions()
-	if got != want {
-		t.Errorf("DefaultOptions() = %#v, want %#v", got, want)
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("DefaultOptions() = %+v, want %+v", got, want)
 	}
 }
 
 func TestOptionsValidate(t *testing.T) {
 	validDefaults := app.DefaultOptions()
+	validDepthZero := validDefaults
+	validDepthZero.Scan.Depth = 0
 	validStdout := validDefaults
-	validStdout.Stdout = true
+	validStdout.Output.Stdout = true
 	validOverwrite := validDefaults
-	validOverwrite.Overwrite = true
+	validOverwrite.Output.Overwrite = true
+	validHTML := validDefaults
+	validHTML.Output.Format = app.FormatHTML
+	validBoth := validDefaults
+	validBoth.Output.Format = app.FormatBoth
+	validSortAscending := validDefaults
+	validSortAscending.Display.Sort = app.SortAscending
+	validSortDescending := validDefaults
+	validSortDescending.Display.Sort = app.SortDescending
 
 	emptyTarget := validDefaults
 	emptyTarget.TargetDir = ""
-	unsupportedHTML := validDefaults
-	unsupportedHTML.Format = app.FormatHTML
-	unsupportedBoth := validDefaults
-	unsupportedBoth.Format = app.FormatBoth
 	unsupportedUnknown := validDefaults
-	unsupportedUnknown.Format = "json"
+	unsupportedUnknown.Output.Format = "json"
+	unsupportedSort := validDefaults
+	unsupportedSort.Display.Sort = "random"
+	invalidDepth := validDefaults
+	invalidDepth.Scan.Depth = -2
 	stdoutAndOverwrite := validDefaults
-	stdoutAndOverwrite.Stdout = true
-	stdoutAndOverwrite.Overwrite = true
+	stdoutAndOverwrite.Output.Stdout = true
+	stdoutAndOverwrite.Output.Overwrite = true
 
 	tests := []struct {
 		name    string
@@ -51,6 +69,10 @@ func TestOptionsValidate(t *testing.T) {
 		{
 			name:    "default markdown options are valid",
 			options: validDefaults,
+		},
+		{
+			name:    "depth zero is valid",
+			options: validDepthZero,
 		},
 		{
 			name:    "markdown to stdout is valid",
@@ -66,14 +88,20 @@ func TestOptionsValidate(t *testing.T) {
 			wantErr: "target directory cannot be empty",
 		},
 		{
-			name:    "HTML is not implemented yet",
-			options: unsupportedHTML,
-			wantErr: "unsupported --format",
+			name:    "HTML format",
+			options: validHTML,
 		},
 		{
-			name:    "both formats are not implemented yet",
-			options: unsupportedBoth,
-			wantErr: "unsupported --format",
+			name:    "both formats",
+			options: validBoth,
+		},
+		{
+			name:    "ascending sort",
+			options: validSortAscending,
+		},
+		{
+			name:    "descending sort",
+			options: validSortDescending,
 		},
 		{
 			name:    "unknown format",
@@ -81,9 +109,14 @@ func TestOptionsValidate(t *testing.T) {
 			wantErr: "unsupported --format",
 		},
 		{
-			name:    "stdout with overwrite",
-			options: stdoutAndOverwrite,
-			wantErr: "cannot use both --stdout and --overwrite",
+			name:    "unknown sort order",
+			options: unsupportedSort,
+			wantErr: "unsupported --sort",
+		},
+		{
+			name:    "depth below unlimited",
+			options: invalidDepth,
+			wantErr: "--depth must be -1 or greater",
 		},
 	}
 

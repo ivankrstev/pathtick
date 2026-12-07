@@ -1,32 +1,19 @@
-name: CI and Release
+name: Release
 
 on:
   push:
-  pull_request:
+    tags: ["v*"]
 
 permissions:
   contents: read
 
 jobs:
-  test:
-    name: Test
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out source
-        uses: actions/checkout@v7
-
-      - name: Set up Go
-        uses: actions/setup-go@v7
-        with:
-          go-version-file: go.mod
-
-      - name: Run tests
-        run: go test ./...
+  verify:
+    uses: ./.github/workflows/ci.yml
 
   release:
     name: Build and publish release
-    needs: test
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: verify
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -39,18 +26,18 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - name: Build release binaries
+      - name: Build release binaries and generate checksums
         env:
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
           mkdir -p dist
 
           CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
-            go build -trimpath -ldflags="-s -w" \
+            go build -trimpath -ldflags="-s -w -X main.version=${RELEASE_TAG}" \
             -o "dist/pathtick_${RELEASE_TAG}_linux_amd64" ./cmd/pathtick
 
           CGO_ENABLED=0 GOOS=windows GOARCH=amd64 \
-            go build -trimpath -ldflags="-s -w" \
+            go build -trimpath -ldflags="-s -w -X main.version=${RELEASE_TAG}" \
             -o "dist/pathtick_${RELEASE_TAG}_windows_amd64.exe" ./cmd/pathtick
 
           cd dist

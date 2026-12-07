@@ -1,11 +1,171 @@
+# PathTick
+
+PathTick turns a directory tree into a Markdown or HTML checklist.
+
+## Installation
+
+Check [GitHub Releases](https://github.com/ivankrstev/pathtick/releases) for
+prebuilt binaries for 64-bit x86 Linux and Windows. Rename the download to
+`pathtick` (`pathtick.exe` on Windows) and put it on your `PATH`. On Linux,
+make it executable with `chmod +x pathtick`.
+
+The examples below use the current source checkout. Version `v0.1.0` supports
+Markdown export only.
+
+To install from a checkout, use the Go version specified in [go.mod](go.mod)
+and run this command from the repository root.
+
+```sh
+go install ./cmd/pathtick
+```
+
+Make sure your Go binary directory is on your `PATH` (`$GOPATH/bin` by default).
+
+## Quick start
+
+Replace `./project` with the directory you want to scan.
+
+```sh
+pathtick ./project
+```
+
+This writes `./project/pathtick.md`. For a `project`
+directory containing `docs/guide.md`, the checklist looks like this.
+
+- [ ] `project`
+  - [ ] `docs`
+    - [ ] `guide.md`
+
+To export both formats under a custom name, run the following command.
+
+```sh
+pathtick ./project --format both --output-name project-checklist
+```
+
+Open `./project/project-checklist.html` in a browser to tick items and save progress
+locally when browser storage is available. You can export that progress as JSON
+and import it into another browser.
+
+Importing JSON replaces the current checklist’s progress. Items missing from the
+JSON become unchecked, and paths outside the current checklist are ignored.
+
+## Flat checklists
+
+Print a flat Markdown checklist to your terminal with `--flat --stdout`.
+
+```sh
+pathtick ./project --flat --sort asc --stdout
+```
+
+For a project with a `docs` directory and one file inside, the list looks like this.
+
+- [ ] `docs`
+- [ ] `docs/guide.md`
+
+With `--flat`, the checklist follows depth-first tree order. `--sort` orders
+siblings within each directory. Even with `--sort=desc`, a directory appears
+before its contents, and all its descendants appear before the next sibling.
+
+The target directory itself is omitted from the list. With `--flat --depth=0`,
+the export contains the title and no checklist entries.
+
+## CLI reference
+
+```text
+pathtick [target-directory] [flags]
+```
+
 ### Arguments
 
-| Argument | Type and accepted values | Default | Description |
-|---|---|---:|---|
-| [target-directory] | Positional path | . | Directory to scan |
-| --title | String | Target directory’s name | Title shown in the document |
-| --output-name, -n | String | PathTick | Output filename stem; format supplies the extension |
-| --output-dir, -o | Directory path | . | Where exported files are saved |
-| --format, -f | md | md | Output format (currently only Markdown is supported) |
-| --stdout | Boolean | false | Write the export to standard output |
-| --overwrite | Boolean | false | Allow replacing existing export files |
+`[target-directory]` is the directory to scan. It defaults to `.` (the current directory).
+
+### Scan
+
+| Flag | Accepted values | Default | Description |
+|---|---|---|---|
+| `--depth`, `-d` | Nonnegative integer or `-1` (unlimited) | `-1` | Maximum scan depth |
+| `--skip-symlinks` | Boolean | `false` | Exclude symbolic links |
+| `--skip-hidden` | Boolean | `false` | Exclude entries whose names start with a dot |
+
+At `--depth=0`, PathTick scans no children. The target directory is the only
+checklist item in nested output.
+
+### Filter
+
+| Flag | Accepted values | Default | Description |
+|---|---|---|---|
+| `--ignore`, `-i` | Repeatable glob | None | Exclude matching entries and skip their subtrees |
+| `--include` | Repeatable glob | All scanned entries | Keep matching entries and their ancestors |
+| `--respect-gitignore` | Boolean | `false` | Apply `.gitignore` files and skip `.git` directories |
+
+#### Filter patterns
+
+`--ignore` and `--include` each accept one case-sensitive pattern per flag. A pattern without
+`/`, such as `*.log`, matches entry names at any depth. A pattern with
+`/` matches a path relative to the target directory. Use `./cache`
+to match only the top-level `cache` entry.
+
+`--ignore` skips matching entries and their subtrees during scanning.
+`--include` then keeps entries that match any include pattern, along with
+their ancestors. A matching directory keeps only children that match or
+lead to a match.
+
+`*` matches zero or more characters within a path component, `?` matches
+one, and `**` can span multiple components. A whole `**/` component matches
+zero or more directories. Character classes such as `[a-z]`, alternatives
+such as `{build,dist}`, and backslash escapes are also supported. Use forward
+slashes in path patterns on all platforms and quote patterns in your shell.
+
+```sh
+pathtick ./project --stdout --ignore '*.log' -i './build' -i 'docs/**/draft?.md'
+pathtick ./project --stdout --include '*.md' --include './LICENSE' --ignore './vendor'
+```
+
+#### Git ignore rules
+
+Use `--respect-gitignore` to apply `.gitignore` files in the target directory
+and its descendants and skip `.git` directories at any depth. The rules
+also work outside Git repositories. The
+last matching rule wins, with rules in deeper directories taking precedence
+within their own subtree. A `!` rule can re-include an entry when its parent
+directories are still being scanned.
+
+When used with `--respect-gitignore`, `--skip-hidden` hides `.gitignore` files
+from the checklist while their rules still apply.
+
+PathTick applies both `.gitignore` and `--ignore` during traversal.
+`--include` filters the entries that survive both. The flag uses only
+`.gitignore` files within the scan target.
+
+```sh
+pathtick ./project --stdout --respect-gitignore --include '*.md'
+```
+
+### Display
+
+| Flag | Accepted values | Default | Description |
+|---|---|---|---|
+| `--title`, `-t` | String | Target directory name | Document title |
+| `--sort`, `-s` | `none`, `asc`, `desc` | `none` | Sort sibling entries by name, case-insensitively |
+| `--flat` | Boolean | `false` | List entries at one level using paths relative to the target directory |
+
+### Output
+
+| Flag | Accepted values | Default | Description |
+|---|---|---|---|
+| `--format`, `-f` | `md`, `html`, `both` | `md` | Export format |
+| `--output-dir`, `-o` | Directory path | Target directory | Directory where files are written. Relative paths are resolved from the current working directory. |
+| `--output-name`, `-n` | String | `pathtick` | Output filename without its extension |
+| `--stdout` | Boolean | `false` | Write one Markdown or HTML export to standard output |
+| `--overwrite` | Boolean | `false` | Allow replacing existing export files |
+
+When using the default output directory, PathTick excludes the files it is about
+to write from the checklist, including when you rerun an export with `--overwrite`.
+
+With `--stdout`, choose `md` (the default) or `html`. Combining `--stdout`
+with `--format both`, `--output-dir`, `--output-name`, or `--overwrite`
+returns a usage error.
+
+### Help
+
+Use `--help` (`-h`) to show CLI help and `--version` (`-v`) to print the version.
