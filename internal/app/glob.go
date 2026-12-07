@@ -30,6 +30,8 @@ func compilePathGlobs(patterns []string) (func(string) bool, error) {
 		if err != nil {
 			return nil, fmt.Errorf("invalid glob %q: %w", pattern, err)
 		}
+		// Check the original pattern for a slash to preserve root anchoring.
+		// "cache" matches at any depth, while "./cache" matches only at the root.
 		compiled = append(compiled, pathGlob{
 			pattern:  matcher,
 			nameOnly: !strings.Contains(pattern, "/"),

@@ -221,6 +221,8 @@
             importedItems[path] = checked;
           }
 
+          // Replace progress for the current checklist. Paths missing from the
+          // import become unchecked, and paths outside this checklist are discarded.
           progress = Object.create(null);
           for (const { checkbox, path } of entries) {
             const checked = importedItems[path] === true;

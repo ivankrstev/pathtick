@@ -100,6 +100,8 @@ func WriteFiles(
 		return fmt.Errorf("create output directory %q: %w", outputDir, err)
 	}
 
+	// With overwrite disabled, exclusive creation means every successful
+	// write creates a file that this call can remove if a later write fails.
 	createdPaths := make([]string, 0, len(targets))
 	for index, output := range outputs {
 		if err := writeOutputFile(targets[index], output.Data, overwrite); err != nil {

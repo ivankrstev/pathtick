@@ -50,6 +50,8 @@ func Run(options Options, stdout io.Writer) error {
 		if err != nil {
 			return err
 		}
+		// Skip the default destination's export filenames so an overwrite run
+		// leaves the previous exports out of the checklist.
 		if options.Output.Dir == "" {
 			outputNames = make(map[string]bool, len(targets))
 			for _, target := range targets {

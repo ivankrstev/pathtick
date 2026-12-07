@@ -150,6 +150,8 @@ func scanChildren(
 	if err != nil {
 		return nil, err
 	}
+	// Load .gitignore before filtering hidden entries so its rules still apply
+	// with --skip-hidden.
 	if gitRules != nil {
 		if err := loadGitIgnore(gitRules, directoryPath, relativePath, entries); err != nil {
 			return nil, err
