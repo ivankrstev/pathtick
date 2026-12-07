@@ -46,6 +46,9 @@ Open `./project/project-checklist.html` in a browser to tick items and save prog
 locally when browser storage is available. You can export that progress as JSON
 and import it into another browser.
 
+Importing JSON replaces the current checklist’s progress. Items missing from the
+JSON become unchecked, and paths outside the current checklist are ignored.
+
 ## Flat checklists
 
 Print a flat Markdown checklist to your terminal with `--flat --stdout`.
@@ -80,9 +83,12 @@ pathtick [target-directory] [flags]
 
 | Flag | Accepted values | Default | Description |
 |---|---|---|---|
-| `--depth`, `-d` | Integer, with `-1` for unlimited | `-1` | Maximum scan depth |
+| `--depth`, `-d` | Nonnegative integer or `-1` (unlimited) | `-1` | Maximum scan depth |
 | `--skip-symlinks` | Boolean | `false` | Exclude symbolic links |
 | `--skip-hidden` | Boolean | `false` | Exclude entries whose names start with a dot |
+
+At `--depth=0`, PathTick scans no children. The target directory is the only
+checklist item in nested output.
 
 ### Filter
 
@@ -124,6 +130,9 @@ last matching rule wins, with rules in deeper directories taking precedence
 within their own subtree. A `!` rule can re-include an entry when its parent
 directories are still being scanned.
 
+When used with `--respect-gitignore`, `--skip-hidden` hides `.gitignore` files
+from the checklist while their rules still apply.
+
 PathTick applies both `.gitignore` and `--ignore` during traversal.
 `--include` filters the entries that survive both. The flag uses only
 `.gitignore` files within the scan target.
@@ -159,4 +168,4 @@ returns a usage error.
 
 ### Help
 
-Use `--help` (`-h`) to show CLI help.
+Use `--help` (`-h`) to show CLI help and `--version` (`-v`) to print the version.
