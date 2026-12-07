@@ -24,9 +24,6 @@ func TestDefaultOptions(t *testing.T) {
 			Sort:  app.SortNone,
 			Title: "",
 		},
-		// Filter: app.FilterOptions{
-		// 	Only: app.EntryAll,
-		// },
 	}
 
 	got := app.DefaultOptions()

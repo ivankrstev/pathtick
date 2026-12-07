@@ -136,6 +136,8 @@ func TestRootCmdTraversalFilters(t *testing.T) {
 
 func TestRootCmdIgnore(t *testing.T) {
 	projectDir := createProject(t)
+	// The files "one" and "two.txt" catch accidental splitting of the glob
+	// "one,two.txt".
 	for _, path := range []string{"build/inside.txt", "src/build/keep.txt", "src/run.log", "one,two.txt", "one", "two.txt"} {
 		fullPath := filepath.Join(projectDir, filepath.FromSlash(path))
 		if err := os.MkdirAll(filepath.Dir(fullPath), 0o755); err != nil {
@@ -382,6 +384,8 @@ func TestRootCmdDefaultsOutputToTargetDirectory(t *testing.T) {
 	workingDir := filepath.Dir(projectDir)
 	t.Chdir(workingDir)
 
+	// Create both exports on the first run so the overwrite run can verify
+	// that the checklist omits them.
 	for _, flags := range [][]string{nil, {"--overwrite"}} {
 		command := cli.NewRootCmd()
 		command.SetArgs(append([]string{"./project", "--format", "both"}, flags...))

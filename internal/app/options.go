@@ -27,8 +27,10 @@ type Options struct {
 // ScanOptions controls the traversal of a target directory's entries.
 type ScanOptions struct {
 	// Depth is the number of levels below the target to visit.
-	// 1 = direct children only, 0 = nothing (empty document),
-	// UnlimitedDepth (-1) = no limit.
+	// A depth of 1 scans direct children only. A depth of 0 scans no children.
+	// At depth 0, nested output includes the root and flat output has no
+	// checklist entries.
+	// Use UnlimitedDepth (-1) to scan without a depth limit.
 	Depth        int
 	SkipSymlinks bool
 	SkipHidden   bool // names starting with "."
