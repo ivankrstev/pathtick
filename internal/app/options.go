@@ -16,12 +16,12 @@ const (
 
 // Options contains the settings for one scan and export.
 type Options struct {
-	TargetDir string // positional argument; defaults to "."
+	TargetDir string `toml:"-"` // positional argument; defaults to "."
 
-	Scan    ScanOptions
-	Filter  FilterOptions
-	Display DisplayOptions
-	Output  OutputOptions
+	Scan    ScanOptions    `toml:"scan"`
+	Filter  FilterOptions  `toml:"filter"`
+	Display DisplayOptions `toml:"display"`
+	Output  OutputOptions  `toml:"output"`
 }
 
 // ScanOptions controls the traversal of a target directory's entries.
@@ -31,32 +31,32 @@ type ScanOptions struct {
 	// At depth 0, nested output includes the root and flat output has no
 	// checklist entries.
 	// Use UnlimitedDepth (-1) to scan without a depth limit.
-	Depth        int
-	SkipSymlinks bool
-	SkipHidden   bool // names starting with "."
+	Depth        int  `toml:"depth"`
+	SkipSymlinks bool `toml:"skip-symlinks"`
+	SkipHidden   bool `toml:"skip-hidden"` // names starting with "."
 }
 
 // FilterOptions controls which entries appear in the export.
 type FilterOptions struct {
-	Ignore           []string
-	Include          []string
-	RespectGitIgnore bool
+	Ignore           []string `toml:"ignore"`
+	Include          []string `toml:"include"`
+	RespectGitIgnore bool     `toml:"respect-gitignore"`
 }
 
 // DisplayOptions controls the structure of the output document.
 type DisplayOptions struct {
-	Title string // empty = derive from the target directory's name
-	Sort  SortOrder
-	Flat  bool // flattens the tree into a single list of entries
+	Title string    `toml:"title"` // empty = derive from the target directory's name
+	Sort  SortOrder `toml:"sort"`
+	Flat  bool      `toml:"flat"` // flattens the tree into a single list of entries
 }
 
 // OutputOptions controls the output format and destination.
 type OutputOptions struct {
-	Format    OutputFormat
-	Dir       string // empty = write to the target directory
-	BaseName  string // file name stem; the format supplies the extension
-	Stdout    bool
-	Overwrite bool
+	Format    OutputFormat `toml:"format"`
+	Dir       string       `toml:"dir"`  // empty = write to the target directory
+	BaseName  string       `toml:"name"` // file name stem; the format supplies the extension
+	Stdout    bool         `toml:"stdout"`
+	Overwrite bool         `toml:"overwrite"`
 }
 
 // InvalidOptionsError reports an invalid set of options passed to Run.

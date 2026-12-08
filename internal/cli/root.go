@@ -20,7 +20,7 @@ func (e *UsageError) Error() string { return e.err.Error() }
 func (e *UsageError) Unwrap() error { return e.err }
 
 func NewRootCmd() *cobra.Command {
-	options := app.DefaultOptions()
+	flagOptions := app.DefaultOptions()
 
 	validateArgs := cobra.MaximumNArgs(1)
 	cmd := &cobra.Command{
@@ -35,11 +35,16 @@ func NewRootCmd() *cobra.Command {
 			return nil
 		},
 
-		PreRunE: func(cmd *cobra.Command, args []string) error {
+		RunE: func(cmd *cobra.Command, args []string) error {
+			targetDir := app.DefaultTargetDir
 			if len(args) == 1 {
-				options.TargetDir = args[0]
+				targetDir = args[0]
 			}
 
+			options, err := resolveOptions(targetDir, cmd.Flags())
+			if err != nil {
+				return err
+			}
 			// Reject explicit file-output options when stdout mode is enabled.
 			if options.Output.Stdout {
 				for _, name := range []string{"output-dir", "output-name", "overwrite"} {
@@ -52,11 +57,7 @@ func NewRootCmd() *cobra.Command {
 				return errors.New("output directory must not be empty")
 			}
 
-			return nil
-		},
-
-		RunE: func(cmd *cobra.Command, args []string) error {
-			err := app.Run(options, cmd.OutOrStdout())
+			err = app.Run(options, cmd.OutOrStdout())
 			if _, ok := errors.AsType[*app.InvalidOptionsError](err); ok {
 				return &UsageError{err: err}
 			}
@@ -68,33 +69,7 @@ func NewRootCmd() *cobra.Command {
 		return &UsageError{err: err}
 	})
 
-	flags := cmd.Flags()
-
-	// Enum flags use VarP: the enum types implement pflag.Value, so they bind
-	// directly to the option fields. Bad values are rejected while parsing,
-	// and the help text shows the allowed values via Type().
-
-	// Scan
-	flags.IntVarP(&options.Scan.Depth, "depth", "d", options.Scan.Depth, "Maximum directory traversal depth; -1 means unlimited")
-	flags.BoolVar(&options.Scan.SkipSymlinks, "skip-symlinks", options.Scan.SkipSymlinks, "Exclude symbolic link entries")
-	flags.BoolVar(&options.Scan.SkipHidden, "skip-hidden", options.Scan.SkipHidden, "Exclude entries whose names start with a dot")
-
-	// Filter
-	flags.StringArrayVarP(&options.Filter.Ignore, "ignore", "i", options.Filter.Ignore, "Exclude entries matching a `glob` (repeatable)")
-	flags.StringArrayVar(&options.Filter.Include, "include", options.Filter.Include, "Keep entries matching a `glob` and their ancestors (repeatable)")
-	flags.BoolVar(&options.Filter.RespectGitIgnore, "respect-gitignore", options.Filter.RespectGitIgnore, "Apply .gitignore rules and skip .git directories")
-
-	// Display
-	flags.StringVarP(&options.Display.Title, "title", "t", options.Display.Title, "Title shown in the exported document (default: derived from the target directory)")
-	flags.VarP(&options.Display.Sort, "sort", "s", "Sort directory entries, case-insensitively: none, asc, or desc")
-	flags.BoolVar(&options.Display.Flat, "flat", options.Display.Flat, "List entries at one level using paths relative to the target directory")
-
-	// Output
-	flags.VarP(&options.Output.Format, "format", "f", "Output format")
-	flags.StringVarP(&options.Output.Dir, "output-dir", "o", options.Output.Dir, "Directory to write the output files (defaults to the target directory)")
-	flags.StringVarP(&options.Output.BaseName, "output-name", "n", options.Output.BaseName, "Base name for the output files (without extension)")
-	flags.BoolVar(&options.Output.Stdout, "stdout", options.Output.Stdout, "Write output to stdout instead of files")
-	flags.BoolVar(&options.Output.Overwrite, "overwrite", options.Output.Overwrite, "Overwrite existing output files")
+	bindOptionFlags(cmd.Flags(), &flagOptions)
 
 	cmd.SetHelpFunc(func(cmd *cobra.Command, _ []string) {
 		out := cmd.OutOrStdout()
@@ -154,6 +129,34 @@ func NewRootCmd() *cobra.Command {
 	})
 
 	return cmd
+}
+
+func bindOptionFlags(flags *pflag.FlagSet, options *app.Options) {
+	// Enum flags use VarP: the enum types implement pflag.Value, so they bind
+	// directly to the option fields. Bad values are rejected while parsing,
+	// and the help text shows the allowed values via Type().
+
+	// Scan
+	flags.IntVarP(&options.Scan.Depth, "depth", "d", options.Scan.Depth, "Maximum directory traversal depth; -1 means unlimited")
+	flags.BoolVar(&options.Scan.SkipSymlinks, "skip-symlinks", options.Scan.SkipSymlinks, "Exclude symbolic link entries")
+	flags.BoolVar(&options.Scan.SkipHidden, "skip-hidden", options.Scan.SkipHidden, "Exclude entries whose names start with a dot")
+
+	// Filter
+	flags.StringArrayVarP(&options.Filter.Ignore, "ignore", "i", options.Filter.Ignore, "Exclude entries matching a `glob` (repeatable)")
+	flags.StringArrayVar(&options.Filter.Include, "include", options.Filter.Include, "Keep entries matching a `glob` and their ancestors (repeatable)")
+	flags.BoolVar(&options.Filter.RespectGitIgnore, "respect-gitignore", options.Filter.RespectGitIgnore, "Apply .gitignore rules and skip .git directories")
+
+	// Display
+	flags.StringVarP(&options.Display.Title, "title", "t", options.Display.Title, "Title shown in the exported document (default: derived from the target directory)")
+	flags.VarP(&options.Display.Sort, "sort", "s", "Sort directory entries, case-insensitively: none, asc, or desc")
+	flags.BoolVar(&options.Display.Flat, "flat", options.Display.Flat, "List entries at one level using paths relative to the target directory")
+
+	// Output
+	flags.VarP(&options.Output.Format, "format", "f", "Output format")
+	flags.StringVarP(&options.Output.Dir, "output-dir", "o", options.Output.Dir, "Directory to write the output files (defaults to the target directory)")
+	flags.StringVarP(&options.Output.BaseName, "output-name", "n", options.Output.BaseName, "Base name for the output files (without extension)")
+	flags.BoolVar(&options.Output.Stdout, "stdout", options.Output.Stdout, "Write output to stdout instead of files")
+	flags.BoolVar(&options.Output.Overwrite, "overwrite", options.Output.Overwrite, "Overwrite existing output files")
 }
 
 // printFlagGroup writes a help section containing the named flags.

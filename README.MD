@@ -69,6 +69,69 @@ before its contents, and all its descendants appear before the next sibling.
 The target directory itself is omitted from the list. With `--flat --depth=0`,
 the export contains the title and no checklist entries.
 
+## Configuration
+
+PathTick applies settings in this order, with later sources taking precedence
+for each setting.
+
+1. Built-in defaults
+2. User-wide defaults in `pathtick/config.toml` under the OS user configuration directory
+3. `pathtick.toml` directly inside the directory being scanned
+4. `PATHTICK_*` environment variables
+5. Explicit CLI flags
+
+The global file is at `$XDG_CONFIG_HOME/pathtick/config.toml` on Linux
+(`~/.config/pathtick/config.toml` by default), `%AppData%\pathtick\config.toml`
+on Windows, and `~/Library/Application Support/pathtick/config.toml` on macOS.
+Both files are optional and use the same schema.
+
+For example, set your usual format and filtering in the global file.
+
+```toml
+[scan]
+skip-hidden = true
+
+[filter]
+respect-gitignore = true
+ignore = ["*.log", "./build"]
+
+[output]
+format = "html"
+```
+
+In `./project/pathtick.toml`, set only the values that project needs.
+
+```toml
+[scan]
+depth = 2
+skip-hidden = false
+
+[display]
+title = "Project checklist"
+
+[output]
+name = "project-checklist"
+```
+
+The TOML tables correspond to the flag groups below. Keys match the flag names
+without the leading dashes, with `[output] dir` and `[output] name` corresponding
+to `--output-dir` and `--output-name`. The positional argument selects the scan
+directory. Relative output directories are resolved from the working directory.
+
+Arrays replace earlier arrays. Use `ignore = []` or `include = []` in TOML to
+clear inherited patterns, or set `PATHTICK_IGNORE='[]'` or `PATHTICK_INCLUDE='[]'`.
+Other environment variable names follow the flag names in uppercase with
+underscores. For example, `PATHTICK_SKIP_HIDDEN=false` sets `--skip-hidden`
+and `PATHTICK_FORMAT=md` sets `--format`.
+
+```sh
+PATHTICK_DEPTH=4 PATHTICK_IGNORE='["*.log", "{build,dist}"]' pathtick ./project --depth 1
+```
+
+That command scans to depth 1 and replaces the configured ignore list.
+File destinations and overwrite settings from configuration are only used
+when writing to files.
+
 ## CLI reference
 
 ```text
