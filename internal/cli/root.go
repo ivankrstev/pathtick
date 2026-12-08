@@ -41,7 +41,7 @@ func NewRootCmd() *cobra.Command {
 				targetDir = args[0]
 			}
 
-			options, err := resolveOptions(targetDir, cmd.Flags())
+			options, depthSource, err := resolveOptions(targetDir, cmd.Flags())
 			if err != nil {
 				return err
 			}
@@ -59,6 +59,9 @@ func NewRootCmd() *cobra.Command {
 
 			err = app.Run(options, cmd.OutOrStdout())
 			if _, ok := errors.AsType[*app.InvalidOptionsError](err); ok {
+				if depthErr, ok := errors.AsType[*app.DepthRangeError](err); ok && depthSource != "" {
+					err = &configDiagnostic{message: depthErr.Message(depthSource), cause: err}
+				}
 				return &UsageError{err: err}
 			}
 			return err

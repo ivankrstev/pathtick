@@ -14,18 +14,26 @@ import (
 	"github.com/spf13/pflag"
 )
 
-func resolveOptions(targetDir string, cliFlags *pflag.FlagSet) (app.Options, error) {
+func resolveOptions(targetDir string, cliFlags *pflag.FlagSet) (app.Options, string, error) {
 	options := app.DefaultOptions()
 	options.TargetDir = targetDir
 
+	var configPaths []string
 	if configDir, err := os.UserConfigDir(); err == nil {
-		if err := loadConfig(filepath.Join(configDir, "pathtick", "config.toml"), &options); err != nil {
-			return app.Options{}, err
-		}
+		configPaths = append(configPaths, filepath.Join(configDir, "pathtick", "config.toml"))
 	}
 	if targetDir != "" {
-		if err := loadConfig(filepath.Join(targetDir, "pathtick.toml"), &options); err != nil {
-			return app.Options{}, err
+		configPaths = append(configPaths, filepath.Join(targetDir, "pathtick.toml"))
+	}
+
+	var depthSource string
+	for _, path := range configPaths {
+		location, err := loadConfig(path, &options)
+		if err != nil {
+			return app.Options{}, "", err
+		}
+		if location != "" {
+			depthSource = location + ": scan.depth"
 		}
 	}
 
@@ -46,11 +54,17 @@ func resolveOptions(targetDir string, cliFlags *pflag.FlagSet) (app.Options, err
 				mergeErr = &UsageError{err: fmt.Errorf("%s: %w", envName, err)}
 				return
 			}
+			if flag.Name == "depth" {
+				depthSource = envName
+			}
 		}
 
 		cliFlag := cliFlags.Lookup(flag.Name)
 		if !cliFlag.Changed {
 			return
+		}
+		if flag.Name == "depth" {
+			depthSource = ""
 		}
 		if list, ok := flag.Value.(pflag.SliceValue); ok {
 			mergeErr = list.Replace(cliFlag.Value.(pflag.SliceValue).GetSlice())
@@ -58,40 +72,41 @@ func resolveOptions(targetDir string, cliFlags *pflag.FlagSet) (app.Options, err
 			mergeErr = flag.Value.Set(cliFlag.Value.String())
 		}
 	})
-	return options, mergeErr
+	return options, depthSource, mergeErr
 }
 
-func loadConfig(path string, options *app.Options) error {
+// loadConfig returns the source location if the file sets a depth that could
+// fail range validation after merging.
+func loadConfig(path string, options *app.Options) (string, error) {
 	info, err := os.Stat(path)
 	switch {
 	case errors.Is(err, os.ErrNotExist), errors.Is(err, syscall.ENOTDIR):
-		return nil
+		return "", nil
 	case err != nil:
-		return fmt.Errorf("check config: %w", err)
+		return "", fmt.Errorf("check config: %w", err)
 	case !info.Mode().IsRegular():
-		return fmt.Errorf("config %q must be a regular file", path)
+		return "", fmt.Errorf("config %q must be a regular file", path)
 	}
 
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return fmt.Errorf("read config: %w", err)
+		return "", fmt.Errorf("read config: %w", err)
 	}
 	// The decoder only updates fields present in the file. An explicit
 	// false, 0, or empty array overrides the previous layer.
 	if err := toml.NewDecoder(bytes.NewReader(data)).DisallowUnknownFields().Decode(options); err != nil {
-		if decodeErr, ok := errors.AsType[*toml.DecodeError](err); ok {
-			line, column := decodeErr.Position()
-			return &UsageError{err: fmt.Errorf("config %q:%d:%d: %w", path, line, column, decodeErr)}
-		}
-		return &UsageError{err: fmt.Errorf("config %q: %w", path, err)}
+		return "", &UsageError{err: configDecodeError(path, data, err)}
 	}
-	if err := options.Display.Sort.Set(options.Display.Sort.String()); err != nil {
-		return &UsageError{err: fmt.Errorf("config %q: %w", path, err)}
+	if err := parseConfigChoice(path, data, "display", "sort", &options.Display.Sort); err != nil {
+		return "", &UsageError{err: err}
 	}
-	if err := options.Output.Format.Set(options.Output.Format.String()); err != nil {
-		return &UsageError{err: fmt.Errorf("config %q: %w", path, err)}
+	if err := parseConfigChoice(path, data, "output", "format", &options.Output.Format); err != nil {
+		return "", &UsageError{err: err}
 	}
-	return nil
+	if options.Scan.Depth < app.UnlimitedDepth {
+		return configValueLocation(path, data, "scan", "depth"), nil
+	}
+	return "", nil
 }
 
 func setFromEnv(value pflag.Value, raw string) error {

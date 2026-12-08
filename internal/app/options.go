@@ -67,6 +67,18 @@ type InvalidOptionsError struct {
 func (e *InvalidOptionsError) Error() string { return e.err.Error() }
 func (e *InvalidOptionsError) Unwrap() error { return e.err }
 
+// DepthRangeError reports an effective depth below the unlimited sentinel.
+type DepthRangeError struct {
+	Depth int
+}
+
+func (e *DepthRangeError) Error() string { return e.Message("--depth") }
+
+// Message describes the constraint using the setting name from the input.
+func (e *DepthRangeError) Message(setting string) string {
+	return fmt.Sprintf("%s must be %d or greater, got %d", setting, UnlimitedDepth, e.Depth)
+}
+
 // DefaultOptions returns the default settings for a run.
 func DefaultOptions() Options {
 	return Options{
@@ -89,8 +101,8 @@ func (options Options) Validate() error {
 	if options.TargetDir == "" {
 		return errors.New("target directory cannot be empty")
 	}
-	if options.Scan.Depth < -1 {
-		return fmt.Errorf("--depth must be -1 or greater, got %d", options.Scan.Depth)
+	if options.Scan.Depth < UnlimitedDepth {
+		return &DepthRangeError{Depth: options.Scan.Depth}
 	}
 
 	if err := options.Output.Format.validate(); err != nil {
