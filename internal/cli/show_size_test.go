@@ -133,7 +133,7 @@ func TestRootCmdFlatSortBySize(t *testing.T) {
 	if err := os.Mkdir(filepath.Join(projectDir, "docs"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	for path, size := range map[string]int{"empty": 0, "visible": 8, "docs/nested": 15} {
+	for path, size := range map[string]int{"empty": 0, "visible": 1499, "docs/nested": 1500} {
 		if err := os.WriteFile(filepath.Join(projectDir, filepath.FromSlash(path)), []byte(strings.Repeat("x", size)), 0o644); err != nil {
 			t.Fatal(err)
 		}
@@ -146,7 +146,7 @@ func TestRootCmdFlatSortBySize(t *testing.T) {
 		{order: "size-asc", paths: []string{"empty", "visible", "docs/nested", "docs"}},
 		{order: "size-desc", paths: []string{"docs/nested", "visible", "empty", "docs"}},
 	}
-	sizes := map[string]string{"empty": " (0 B)", "visible": " (8 B)", "docs/nested": " (15 B)"}
+	sizes := map[string]string{"empty": " (0 B)", "visible": " (1.5 KB)", "docs/nested": " (1.5 KB)"}
 	for _, test := range tests {
 		t.Run(test.order, func(t *testing.T) {
 			outputDir := t.TempDir()

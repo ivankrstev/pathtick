@@ -153,7 +153,7 @@ func bindOptionFlags(flags *pflag.FlagSet, options *app.Options) {
 	// Display
 	flags.StringVarP(&options.Display.Title, "title", "t", options.Display.Title, "Title shown in the exported document (default: derived from the target directory)")
 	flags.VarP(&options.Display.Sort, "sort", "s", "Sort siblings by name (asc, desc) or by file size (size-asc, size-desc). Size sorting is global with --flat")
-	flags.BoolVar(&options.Display.ShowSize, "show-size", options.Display.ShowSize, "Include regular file sizes in bytes")
+	flags.BoolVar(&options.Display.ShowSize, "show-size", options.Display.ShowSize, "Show regular file sizes in human-readable units (B, KB, MB, GB, and up)")
 	flags.BoolVar(&options.Display.Flat, "flat", options.Display.Flat, "List entries at one level using paths relative to the target directory")
 
 	// Output

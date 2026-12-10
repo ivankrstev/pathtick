@@ -71,7 +71,8 @@ byte count within each directory in nested output and across the entire list
 in flat output. Equal-sized files use case-insensitive name order, with
 relative paths breaking remaining ties in flat output. Directories,
 symlinks, and other entries follow the regular files in case-insensitive
-name order. Add `--show-size` to display the sizes.
+name order. Add `--show-size` to display the sizes in decimal units
+(`1 KB = 1,000 B`) with up to one decimal place.
 
 The target directory itself is omitted from the list. With `--flat --depth=0`,
 the export contains the title and no checklist entries.
@@ -221,7 +222,7 @@ pathtick ./project --stdout --respect-gitignore --include '*.md'
 |---|---|---|---|
 | `--title`, `-t` | String | Target directory name | Document title |
 | `--sort`, `-s` | `none`, `asc`, `desc`, `size-asc`, `size-desc` | `none` | Sort siblings by name or file size. With `--flat`, size sorting applies to the whole list |
-| `--show-size` | Boolean | `false` | Show regular file sizes in bytes in Markdown and HTML |
+| `--show-size` | Boolean | `false` | Show regular file sizes in human-readable units such as B, KB, MB, and GB |
 | `--flat` | Boolean | `false` | List entries at one level using paths relative to the target directory |
 
 ### Output
