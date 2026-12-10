@@ -117,6 +117,10 @@ The TOML tables correspond to the flag groups below. Keys match the flag names
 without the leading dashes, with `[output] dir` and `[output] name` corresponding
 to `--output-dir` and `--output-name`. The positional argument selects the scan
 directory. Relative output directories are resolved from the working directory.
+An output directory beginning with `~/`, such as `~/Desktop/checklists`, is
+relative to your home directory. On Windows, `dir = '~\Desktop\checklists'`
+works too. Use single quotes in TOML to preserve the backslashes.
+Use `./~/` to address a literal `~` folder in the working directory.
 
 Arrays replace earlier arrays. Use `ignore = []` or `include = []` in TOML to
 clear inherited patterns, or set `PATHTICK_IGNORE='[]'` or `PATHTICK_INCLUDE='[]'`.

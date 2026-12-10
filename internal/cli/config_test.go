@@ -223,12 +223,69 @@ func TestRootCmdDepthRangeErrorReportsSource(t *testing.T) {
 	}
 }
 
+func TestRootCmdOutputDirExpandsHome(t *testing.T) {
+	tests := []struct {
+		name        string
+		project     string
+		env         string
+		flag        string
+		wantDir     string
+		relativeDir bool
+	}{
+		{name: "global config", wantDir: "global-checklists"},
+		{name: "native separator in project config", project: "output.dir = '" + filepath.FromSlash("~/native-checklists") + "'", wantDir: "native-checklists"},
+		{name: "literal tilde in project config", project: `output.dir = "./~/checklists"`, wantDir: "~/checklists", relativeDir: true},
+		{name: "environment override", project: `output.dir = "project-checklists"`, env: "~/env-checklists", wantDir: "env-checklists"},
+		{name: "flag override", env: "~/env-checklists", flag: "--output-dir=~/cli-checklists", wantDir: "cli-checklists"},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			configDir := createGlobalConfigDir(t)
+			writeConfigTestFile(t, configDir, "config.toml", `output.dir = "~/global-checklists"`)
+			home, err := os.UserHomeDir()
+			if err != nil {
+				t.Fatal(err)
+			}
+			workingDir := t.TempDir()
+			t.Chdir(workingDir)
+			projectDir := createProject(t)
+			if test.project != "" {
+				writeConfigTestFile(t, projectDir, "pathtick.toml", test.project)
+			}
+			if test.env != "" {
+				t.Setenv("PATHTICK_OUTPUT_DIR", test.env)
+			}
+
+			command := cli.NewRootCmd()
+			args := []string{projectDir}
+			if test.flag != "" {
+				args = append(args, test.flag)
+			}
+			command.SetArgs(args)
+			if err := command.Execute(); err != nil {
+				t.Fatalf("Execute() error = %v", err)
+			}
+
+			base := home
+			if test.relativeDir {
+				base = workingDir
+			}
+			report := filepath.Join(base, filepath.FromSlash(test.wantDir), "pathtick.md")
+			if _, err := os.Stat(report); err != nil {
+				t.Fatalf("look up export: %v", err)
+			}
+		})
+	}
+}
+
 func createGlobalConfigDir(t *testing.T) string {
 	t.Helper()
 	configHome := t.TempDir()
 	t.Setenv("XDG_CONFIG_HOME", configHome)
 	t.Setenv("AppData", configHome)
 	t.Setenv("HOME", configHome)
+	t.Setenv("USERPROFILE", configHome)
 	t.Setenv("home", configHome)
 	configDir, err := os.UserConfigDir()
 	if err != nil {

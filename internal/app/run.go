@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -40,6 +41,12 @@ func Run(options Options, stdout io.Writer) error {
 	if !options.Output.Stdout {
 		if outputDir == "" {
 			outputDir = filepath.Clean(options.TargetDir)
+		} else if len(outputDir) >= 2 && outputDir[0] == '~' && os.IsPathSeparator(outputDir[1]) {
+			home, err := os.UserHomeDir()
+			if err != nil {
+				return fmt.Errorf("resolve output directory %q: %w", outputDir, err)
+			}
+			outputDir = filepath.Join(home, outputDir[2:])
 		}
 		targets, err := output.ResolveTargets(
 			outputDir,
