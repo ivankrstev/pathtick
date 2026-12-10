@@ -1,15 +1,18 @@
 package render
 
-import "github.com/ivankrstev/pathtick/internal/tree"
+import (
+	"slices"
+
+	"github.com/ivankrstev/pathtick/internal/tree"
+)
 
 type flatEntry struct {
 	Node         *tree.Node
 	RelativePath string
 }
 
-// collectFlatEntries returns descendants in tree order with paths relative to
-// the scanned root. The root is the scope of the checklist, not an entry.
-func collectFlatEntries(root *tree.Node) []flatEntry {
+// flatEntries collects descendants with paths relative to the scanned root.
+func (options Options) flatEntries(root *tree.Node) []flatEntry {
 	entries := make([]flatEntry, 0)
 	rootPath := relativePathFor(root, "")
 
@@ -27,5 +30,10 @@ func collectFlatEntries(root *tree.Node) []flatEntry {
 	}
 
 	visit(root, rootPath)
+	if compare := options.CompareFlatEntries; compare != nil {
+		slices.SortStableFunc(entries, func(left, right flatEntry) int {
+			return compare(left.Node, right.Node)
+		})
+	}
 	return entries
 }

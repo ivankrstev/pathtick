@@ -62,9 +62,16 @@ For a project with a `docs` directory and one file inside, the list looks like t
 - [ ] `docs`
 - [ ] `docs/guide.md`
 
-With `--flat`, the checklist follows depth-first tree order. `--sort` orders
-siblings within each directory. Even with `--sort=desc`, a directory appears
+With `--flat`, the checklist follows depth-first tree order by default.
+`--sort=asc` and `--sort=desc` order siblings by name. A directory appears
 before its contents, and all its descendants appear before the next sibling.
+
+With `--sort=size-asc` or `--sort=size-desc`, regular files are sorted by
+byte count within each directory in nested output and across the entire list
+in flat output. Equal-sized files use case-insensitive name order, with
+relative paths breaking remaining ties in flat output. Directories,
+symlinks, and other entries follow the regular files in case-insensitive
+name order. Add `--show-size` to display the sizes.
 
 The target directory itself is omitted from the list. With `--flat --depth=0`,
 the export contains the title and no checklist entries.
@@ -213,7 +220,7 @@ pathtick ./project --stdout --respect-gitignore --include '*.md'
 | Flag | Accepted values | Default | Description |
 |---|---|---|---|
 | `--title`, `-t` | String | Target directory name | Document title |
-| `--sort`, `-s` | `none`, `asc`, `desc` | `none` | Sort sibling entries by name, case-insensitively |
+| `--sort`, `-s` | `none`, `asc`, `desc`, `size-asc`, `size-desc` | `none` | Sort siblings by name or file size. With `--flat`, size sorting applies to the whole list |
 | `--show-size` | Boolean | `false` | Show regular file sizes in bytes in Markdown and HTML |
 | `--flat` | Boolean | `false` | List entries at one level using paths relative to the target directory |
 

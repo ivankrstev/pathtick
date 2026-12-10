@@ -22,28 +22,28 @@ func RenderMarkdown(root *tree.Node, options Options) ([]byte, error) {
 	output.WriteByte('\n')
 
 	if options.Flat {
-		for _, entry := range collectFlatEntries(root) {
+		for _, entry := range options.flatEntries(root) {
 			output.WriteString("- [ ] ")
 			output.WriteString(escapeMarkdownText(entry.RelativePath))
-			output.WriteString(sizeSuffix(entry.Node))
+			output.WriteString(options.sizeSuffix(entry.Node))
 			output.WriteByte('\n')
 		}
 	} else {
-		writeMarkdownNode(&output, root, 0)
+		writeMarkdownNode(&output, root, 0, options)
 	}
 
 	return []byte(output.String()), nil
 }
 
-func writeMarkdownNode(output *strings.Builder, node *tree.Node, depth int) {
+func writeMarkdownNode(output *strings.Builder, node *tree.Node, depth int, options Options) {
 	output.WriteString(strings.Repeat("  ", depth))
 	output.WriteString("- [ ] ")
 	output.WriteString(escapeMarkdownText(node.Name))
-	output.WriteString(sizeSuffix(node))
+	output.WriteString(options.sizeSuffix(node))
 	output.WriteByte('\n')
 
 	for _, child := range node.Children {
-		writeMarkdownNode(output, child, depth+1)
+		writeMarkdownNode(output, child, depth+1, options)
 	}
 }
 
