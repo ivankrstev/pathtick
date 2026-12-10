@@ -45,9 +45,10 @@ type FilterOptions struct {
 
 // DisplayOptions controls the structure of the output document.
 type DisplayOptions struct {
-	Title string    `toml:"title"` // empty = derive from the target directory's name
-	Sort  SortOrder `toml:"sort"`
-	Flat  bool      `toml:"flat"` // flattens the tree into a single list of entries
+	Title    string    `toml:"title"` // empty = derive from the target directory's name
+	Sort     SortOrder `toml:"sort"`
+	Flat     bool      `toml:"flat"` // flattens the tree into a single list of entries
+	ShowSize bool      `toml:"show-size"`
 }
 
 // OutputOptions controls the output format and destination.

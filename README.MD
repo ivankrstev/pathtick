@@ -214,6 +214,7 @@ pathtick ./project --stdout --respect-gitignore --include '*.md'
 |---|---|---|---|
 | `--title`, `-t` | String | Target directory name | Document title |
 | `--sort`, `-s` | `none`, `asc`, `desc` | `none` | Sort sibling entries by name, case-insensitively |
+| `--show-size` | Boolean | `false` | Show regular file sizes in bytes in Markdown and HTML |
 | `--flat` | Boolean | `false` | List entries at one level using paths relative to the target directory |
 
 ### Output

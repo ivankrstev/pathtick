@@ -14,5 +14,6 @@ type Node struct {
 	Name         string
 	RelativePath string
 	Kind         EntryKind
+	SizeBytes    *int64 // Set when metadata was collected for a regular file.
 	Children     []*Node
 }

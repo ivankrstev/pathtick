@@ -42,7 +42,7 @@ func RenderHTML(root *tree.Node, options Options) ([]byte, error) {
 	if options.Flat {
 		for _, entry := range collectFlatEntries(root) {
 			entries = append(entries, htmlTemplateNode{
-				Name:         entry.RelativePath,
+				Name:         entry.RelativePath + sizeSuffix(entry.Node),
 				RelativePath: entry.RelativePath,
 				Depth:        3,
 			})
@@ -64,7 +64,7 @@ func prepareHTMLNode(node *tree.Node, parentPath string, depth int) htmlTemplate
 	relativePath := relativePathFor(node, parentPath)
 
 	prepared := htmlTemplateNode{
-		Name:         node.Name,
+		Name:         node.Name + sizeSuffix(node),
 		RelativePath: relativePath,
 		Depth:        depth,
 		Children:     make([]htmlTemplateNode, 0, len(node.Children)),

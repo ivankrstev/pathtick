@@ -3,6 +3,7 @@ package render
 import "github.com/ivankrstev/pathtick/internal/tree"
 
 type flatEntry struct {
+	Node         *tree.Node
 	RelativePath string
 }
 
@@ -18,6 +19,7 @@ func collectFlatEntries(root *tree.Node) []flatEntry {
 			relativePath := relativePathFor(child, parentPath)
 
 			entries = append(entries, flatEntry{
+				Node:         child,
 				RelativePath: relativePath,
 			})
 			visit(child, relativePath)

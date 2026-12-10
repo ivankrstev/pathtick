@@ -109,6 +109,7 @@ func NewRootCmd() *cobra.Command {
 			"title",
 			"sort",
 			"flat",
+			"show-size",
 		)
 
 		printFlagGroup(
@@ -152,6 +153,7 @@ func bindOptionFlags(flags *pflag.FlagSet, options *app.Options) {
 	// Display
 	flags.StringVarP(&options.Display.Title, "title", "t", options.Display.Title, "Title shown in the exported document (default: derived from the target directory)")
 	flags.VarP(&options.Display.Sort, "sort", "s", "Sort directory entries, case-insensitively: none, asc, or desc")
+	flags.BoolVar(&options.Display.ShowSize, "show-size", options.Display.ShowSize, "Include regular file sizes in bytes")
 	flags.BoolVar(&options.Display.Flat, "flat", options.Display.Flat, "List entries at one level using paths relative to the target directory")
 
 	// Output

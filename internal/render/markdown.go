@@ -25,6 +25,7 @@ func RenderMarkdown(root *tree.Node, options Options) ([]byte, error) {
 		for _, entry := range collectFlatEntries(root) {
 			output.WriteString("- [ ] ")
 			output.WriteString(escapeMarkdownText(entry.RelativePath))
+			output.WriteString(sizeSuffix(entry.Node))
 			output.WriteByte('\n')
 		}
 	} else {
@@ -38,6 +39,7 @@ func writeMarkdownNode(output *strings.Builder, node *tree.Node, depth int) {
 	output.WriteString(strings.Repeat("  ", depth))
 	output.WriteString("- [ ] ")
 	output.WriteString(escapeMarkdownText(node.Name))
+	output.WriteString(sizeSuffix(node))
 	output.WriteByte('\n')
 
 	for _, child := range node.Children {

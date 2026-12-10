@@ -87,6 +87,12 @@ func Run(options Options, stdout io.Writer) error {
 		applyInclude(root, include)
 	}
 
+	if options.Display.ShowSize {
+		if err := scan.CollectFileSizes(root); err != nil {
+			return err
+		}
+	}
+
 	// Sort the tree according to the requested order.
 	if err := sortTree(root, options.Display.Sort); err != nil {
 		return err
