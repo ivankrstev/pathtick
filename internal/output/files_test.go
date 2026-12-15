@@ -68,8 +68,12 @@ func TestWriteOutputFilesRefusesOverwrite(t *testing.T) {
 func TestWriteOutputFilesOverwrites(t *testing.T) {
 	outputDir := t.TempDir()
 	outputPath := filepath.Join(outputDir, "PathTick.md")
-	if err := os.WriteFile(outputPath, []byte("old content"), 0o644); err != nil {
+	if err := os.WriteFile(outputPath, []byte("old content"), 0o600); err != nil {
 		t.Fatalf("create existing file: %v", err)
+	}
+	before, err := os.Stat(outputPath)
+	if err != nil {
+		t.Fatal(err)
 	}
 
 	if err := output.WriteFiles(outputDir, "PathTick", true, []output.File{
@@ -84,6 +88,13 @@ func TestWriteOutputFilesOverwrites(t *testing.T) {
 	}
 	if string(got) != "new content" {
 		t.Errorf("overwritten file contents = %q, want %q", string(got), "new content")
+	}
+	after, err := os.Stat(outputPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if after.Mode().Perm() != before.Mode().Perm() {
+		t.Errorf("overwritten file permissions = %o, want %o", after.Mode().Perm(), before.Mode().Perm())
 	}
 }
 

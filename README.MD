@@ -216,6 +216,8 @@ sizes in decimal units (`1 KB = 1,000 B`) with up to one decimal place.
 When using the default output directory, PathTick excludes the files it is about
 to write from the checklist, including when you rerun an export with `--overwrite`.
 
+With `--overwrite`, PathTick preserves existing exports if writing any new export fails.
+
 #### Standard output
 
 With `--stdout`, choose `md` (the default) or `html`. Combining `--stdout`

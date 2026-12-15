@@ -52,25 +52,30 @@ func ResolveTargets(
 		}
 		seenTargets[path] = struct{}{}
 
-		info, err := os.Lstat(path)
-		switch {
-		case errors.Is(err, os.ErrNotExist):
-			// The target can be created.
-		case err != nil:
-			return nil, fmt.Errorf("check output file %q: %w", path, err)
-		case !info.Mode().IsRegular():
-			return nil, fmt.Errorf("output path %q must be a regular file", path)
-		case !overwrite:
-			return nil, fmt.Errorf(
-				"output file %q already exists; use --overwrite to replace it",
-				path,
-			)
+		if _, err := outputFileInfo(path, overwrite); err != nil {
+			return nil, err
 		}
 
 		targets = append(targets, path)
 	}
 
 	return targets, nil
+}
+
+// outputFileInfo returns nil info when the target can be created.
+func outputFileInfo(path string, overwrite bool) (os.FileInfo, error) {
+	info, err := os.Lstat(path)
+	switch {
+	case errors.Is(err, os.ErrNotExist):
+		return nil, nil
+	case err != nil:
+		return nil, fmt.Errorf("check output file %q: %w", path, err)
+	case !info.Mode().IsRegular():
+		return nil, fmt.Errorf("output path %q must be a regular file", path)
+	case !overwrite:
+		return nil, fmt.Errorf("output file %q already exists; use --overwrite to replace it", path)
+	}
+	return info, nil
 }
 
 // WriteFiles writes the rendered files, refusing to replace existing files unless overwrite is true.
@@ -99,37 +104,62 @@ func WriteFiles(
 	if err := os.MkdirAll(outputDir, 0o755); err != nil {
 		return fmt.Errorf("create output directory %q: %w", outputDir, err)
 	}
+	if overwrite {
+		return replaceOutputFiles(outputDir, targets, outputs)
+	}
 
-	// With overwrite disabled, exclusive creation means every successful
-	// write creates a file that this call can remove if a later write fails.
-	createdPaths := make([]string, 0, len(targets))
+	// Exclusive creation lets us remove files created by this call if a later write fails.
 	for index, output := range outputs {
-		if err := writeOutputFile(targets[index], output.Data, overwrite); err != nil {
-			if !overwrite {
-				for _, path := range createdPaths {
-					_ = os.Remove(path)
-				}
+		if err := writeNewOutputFile(targets[index], output.Data); err != nil {
+			for _, path := range targets[:index] {
+				_ = os.Remove(path)
 			}
 			return err
-		}
-		if !overwrite {
-			createdPaths = append(createdPaths, targets[index])
 		}
 	}
 
 	return nil
 }
 
-// writeOutputFile writes a single output file, refusing to replace an existing file unless overwrite is true.
-func writeOutputFile(path string, data []byte, overwrite bool) error {
-	flags := os.O_WRONLY | os.O_CREATE
-	if overwrite {
-		flags |= os.O_TRUNC
-	} else {
-		flags |= os.O_EXCL
+func replaceOutputFiles(outputDir string, targets []string, outputs []File) error {
+	stagingDir, err := os.MkdirTemp(outputDir, ".pathtick-export-*")
+	if err != nil {
+		return fmt.Errorf("create temporary export directory in %q: %w", outputDir, err)
+	}
+	defer os.RemoveAll(stagingDir)
+
+	// Finish writing all formats before replacing any existing export.
+	staged := make([]string, len(targets))
+	for index, target := range targets {
+		staged[index] = filepath.Join(stagingDir, filepath.Base(target))
+		if err := writeNewOutputFile(staged[index], outputs[index].Data); err != nil {
+			return fmt.Errorf("stage output file %q: %w", target, err)
+		}
 	}
 
-	file, err := os.OpenFile(path, flags, 0o644)
+	// The targets may have changed while the new exports were being written.
+	for index, target := range targets {
+		info, err := outputFileInfo(target, true)
+		if err != nil {
+			return err
+		}
+		if info != nil {
+			if err := os.Chmod(staged[index], info.Mode().Perm()); err != nil {
+				return fmt.Errorf("set permissions for output file %q: %w", target, err)
+			}
+		}
+	}
+
+	for index, target := range targets {
+		if err := os.Rename(staged[index], target); err != nil {
+			return fmt.Errorf("replace output file %q: %w", target, err)
+		}
+	}
+	return nil
+}
+
+func writeNewOutputFile(path string, data []byte) error {
+	file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
 	if err != nil {
 		if errors.Is(err, os.ErrExist) {
 			return fmt.Errorf("output file %q already exists; use --overwrite to replace it", path)
@@ -147,15 +177,11 @@ func writeOutputFile(path string, data []byte, overwrite bool) error {
 	closeErr := file.Close()
 
 	if writeErr != nil {
-		if !overwrite {
-			_ = os.Remove(path)
-		}
+		_ = os.Remove(path)
 		return fmt.Errorf("write output file %q: %w", path, writeErr)
 	}
 	if closeErr != nil {
-		if !overwrite {
-			_ = os.Remove(path)
-		}
+		_ = os.Remove(path)
 		return fmt.Errorf("close output file %q: %w", path, closeErr)
 	}
 
