@@ -38,12 +38,12 @@ func TestRootCmdOnly(t *testing.T) {
 		{
 			name:  "directories include empty ones",
 			flags: []string{"--only=dirs"},
-			want:  "- [ ] project\n  - [ ] docs\n    - [ ] archive\n  - [ ] empty\n",
+			want:  "- [ ] project\\/\n  - [ ] docs\\/\n    - [ ] archive\\/\n  - [ ] empty\\/\n",
 		},
 		{
 			name:  "nested files retain necessary parents",
 			flags: []string{"--only", "FILES", "--include=*.md", "--ignore=README.md"},
-			want:  "- [ ] project\n  - [ ] docs\n    - [ ] archive\n      - [ ] guide\\.md\n",
+			want:  "- [ ] project\\/\n  - [ ] docs\\/\n    - [ ] archive\\/\n      - [ ] guide\\.md\n",
 		},
 		{
 			name:  "flat files retain relative paths and size sorting",
@@ -53,7 +53,7 @@ func TestRootCmdOnly(t *testing.T) {
 		{
 			name:  "directories retained by include survive kind pruning",
 			flags: []string{"--only=dirs", "--flat", "--include=guide.md"},
-			want:  "- [ ] docs\n- [ ] docs\\/archive\n",
+			want:  "- [ ] docs\\/\n- [ ] docs\\/archive\\/\n",
 		},
 		{
 			name:  "no files survive depth limit",
@@ -100,10 +100,10 @@ func TestRootCmdOnlyConfigPrecedence(t *testing.T) {
 		flag string
 		want string
 	}{
-		{name: "global config", want: "- [ ] docs\n"},
+		{name: "global config", want: "- [ ] docs\\/\n"},
 		{name: "project overrides global", conf: `filter.only = " FILES "`, want: "- [ ] README\\.md\n"},
-		{name: "env overrides project", conf: `filter.only = "files"`, env: "dirs", want: "- [ ] docs\n"},
-		{name: "flag clears inherited only", conf: `filter.only = "files"`, env: "dirs", flag: "--only=all", want: "- [ ] docs\n- [ ] README\\.md\n"},
+		{name: "env overrides project", conf: `filter.only = "files"`, env: "dirs", want: "- [ ] docs\\/\n"},
+		{name: "flag clears inherited only", conf: `filter.only = "files"`, env: "dirs", flag: "--only=all", want: "- [ ] docs\\/\n- [ ] README\\.md\n"},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {

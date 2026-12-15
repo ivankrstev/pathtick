@@ -11,12 +11,14 @@ import (
 func TestRenderHTMLNestedTree(t *testing.T) {
 	root := &tree.Node{
 		Name: "repo",
+		Kind: tree.KindDirectory,
 		Children: []*tree.Node{
-			{Name: "README.md"},
+			{Name: "README.md", Kind: tree.KindFile},
 			{
 				Name: "src",
+				Kind: tree.KindDirectory,
 				Children: []*tree.Node{
-					{Name: "main.go"},
+					{Name: "main.go", Kind: tree.KindFile},
 				},
 			},
 		},
@@ -29,10 +31,10 @@ func TestRenderHTMLNestedTree(t *testing.T) {
 
 	wantChecklist := "    <h1>Sample Project</h1>\n" +
 		"    <ul>\n" +
-		"      <li><label data-relative-path=\".\"><input type=\"checkbox\"> repo</label>\n" +
+		"      <li><label data-relative-path=\".\"><input type=\"checkbox\"> repo/</label>\n" +
 		"        <ul>\n" +
 		"          <li><label data-relative-path=\"README.md\"><input type=\"checkbox\"> README.md</label></li>\n" +
-		"          <li><label data-relative-path=\"src\"><input type=\"checkbox\"> src</label>\n" +
+		"          <li><label data-relative-path=\"src\"><input type=\"checkbox\"> src/</label>\n" +
 		"            <ul>\n" +
 		"              <li><label data-relative-path=\"src/main.go\"><input type=\"checkbox\"> main.go</label></li>\n" +
 		"            </ul>\n" +

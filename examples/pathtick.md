@@ -1,9 +1,9 @@
 # project
 
-- [ ] project
-  - [ ] docs
+- [ ] project\/
+  - [ ] docs\/
     - [ ] guide\.md
   - [ ] README\.md
-  - [ ] src
+  - [ ] src\/
     - [ ] config\.go
     - [ ] main\.go

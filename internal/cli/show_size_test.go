@@ -27,7 +27,7 @@ func TestRootCmdShowSize(t *testing.T) {
 		{
 			name: "off by default",
 			want: []string{
-				"- [ ] project\n",
+				"- [ ] project\\/\n",
 				"  - [ ] README\\.md\n",
 				"    - [ ] empty\n",
 			},
@@ -36,9 +36,9 @@ func TestRootCmdShowSize(t *testing.T) {
 			name:  "nested Markdown",
 			flags: []string{"--show-size"},
 			want: []string{
-				"- [ ] project\n",
+				"- [ ] project\\/\n",
 				"  - [ ] README\\.md (6 B)\n",
-				"  - [ ] docs\n",
+				"  - [ ] docs\\/\n",
 				"    - [ ] empty (0 B)\n",
 			},
 		},
@@ -52,7 +52,7 @@ func TestRootCmdShowSize(t *testing.T) {
 			flags: []string{"--show-size", "--format", "html"},
 			want: []string{
 				`data-relative-path="README.md"><input type="checkbox"> README.md (6 B)</label>`,
-				`data-relative-path="docs"><input type="checkbox"> docs</label>`,
+				`data-relative-path="docs"><input type="checkbox"> docs/</label>`,
 				`data-relative-path="docs/empty"><input type="checkbox"> empty (0 B)</label>`,
 			},
 		},
@@ -101,15 +101,15 @@ func TestRootCmdSortBySize(t *testing.T) {
 	}{
 		{
 			order: "size-asc",
-			want: "# project\n\n- [ ] project\n" +
+			want: "# project\n\n- [ ] project\\/\n" +
 				"  - [ ] empty\n  - [ ] alpha\n  - [ ] README\\.md\n  - [ ] z\n" +
-				"  - [ ] docs\n    - [ ] z\n    - [ ] a\n",
+				"  - [ ] docs\\/\n    - [ ] z\n    - [ ] a\n",
 		},
 		{
 			order: "size-desc",
-			want: "# project\n\n- [ ] project\n" +
+			want: "# project\n\n- [ ] project\\/\n" +
 				"  - [ ] z\n  - [ ] alpha\n  - [ ] README\\.md\n  - [ ] empty\n" +
-				"  - [ ] docs\n    - [ ] a\n    - [ ] z\n",
+				"  - [ ] docs\\/\n    - [ ] a\n    - [ ] z\n",
 		},
 	}
 	for _, test := range tests {
@@ -162,9 +162,13 @@ func TestRootCmdFlatSortBySize(t *testing.T) {
 			wantMarkdown := "# Checklist\n\n"
 			var wantHTML strings.Builder
 			for _, path := range test.paths {
-				wantMarkdown += "- [ ] " + strings.ReplaceAll(path, "/", `\/`) + sizes[path] + "\n"
+				label := path + sizes[path]
+				if path == "docs" {
+					label = "docs/"
+				}
+				wantMarkdown += "- [ ] " + strings.ReplaceAll(label, "/", `\/`) + "\n"
 				wantHTML.WriteString(`      <li><label data-relative-path="` + path +
-					`"><input type="checkbox"> ` + path + sizes[path] + "</label></li>\n")
+					`"><input type="checkbox"> ` + label + "</label></li>\n")
 			}
 
 			markdown, err := os.ReadFile(filepath.Join(outputDir, "checklist.md"))

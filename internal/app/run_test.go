@@ -33,7 +33,7 @@ func TestRunWritesMarkdownFile(t *testing.T) {
 	}
 
 	want := "# A custom title\n\n" +
-		"- [ ] project\n" +
+		"- [ ] project\\/\n" +
 		"  - [ ] README\\.md\n"
 	if string(got) != want {
 		t.Errorf("output file contents:\ngot:\n%q\nwant:\n%q", string(got), want)
@@ -68,9 +68,9 @@ func TestRunSortsDirectoryEntries(t *testing.T) {
 			name:  "ascending is case-insensitive and recursive",
 			order: app.SortAscending,
 			wantText: "# project\n\n" +
-				"- [ ] project\n" +
+				"- [ ] project\\/\n" +
 				"  - [ ] a\n" +
-				"  - [ ] Middle\n" +
+				"  - [ ] Middle\\/\n" +
 				"    - [ ] AInside\n" +
 				"    - [ ] zInside\n" +
 				"  - [ ] PathTick\\.md\n" +
@@ -81,11 +81,11 @@ func TestRunSortsDirectoryEntries(t *testing.T) {
 			name:  "descending is case-insensitive and recursive",
 			order: app.SortDescending,
 			wantText: "# project\n\n" +
-				"- [ ] project\n" +
+				"- [ ] project\\/\n" +
 				"  - [ ] zeta\\.txt\n" +
 				"  - [ ] README\\.md\n" +
 				"  - [ ] PathTick\\.md\n" +
-				"  - [ ] Middle\n" +
+				"  - [ ] Middle\\/\n" +
 				"    - [ ] zInside\n" +
 				"    - [ ] AInside\n" +
 				"  - [ ] a\n",
@@ -135,7 +135,7 @@ func TestRunWritesHTMLFile(t *testing.T) {
 		"<!doctype html>",
 		"<title>A custom title</title>",
 		"<h1>A custom title</h1>",
-		"<input type=\"checkbox\"> project",
+		"<input type=\"checkbox\"> project/</label>",
 		"<input type=\"checkbox\"> README.md",
 	} {
 		if !strings.Contains(string(got), want) {
@@ -163,7 +163,7 @@ func TestRunWritesBothFormats(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read Markdown output: %v", err)
 	}
-	if want := "# A custom title\n\n- [ ] project\n  - [ ] README\\.md\n"; string(markdown) != want {
+	if want := "# A custom title\n\n- [ ] project\\/\n  - [ ] README\\.md\n"; string(markdown) != want {
 		t.Errorf("Markdown output = %q, want %q", string(markdown), want)
 	}
 
@@ -174,7 +174,7 @@ func TestRunWritesBothFormats(t *testing.T) {
 	for _, want := range []string{
 		"<!doctype html>",
 		"<title>A custom title</title>",
-		"<input type=\"checkbox\"> project",
+		"<input type=\"checkbox\"> project/</label>",
 		"<input type=\"checkbox\"> README.md",
 	} {
 		if !strings.Contains(string(html), want) {
@@ -199,7 +199,7 @@ func TestRunUsesDirectoryNameAsDefaultTitle(t *testing.T) {
 	}
 
 	want := "# project\n\n" +
-		"- [ ] project\n" +
+		"- [ ] project\\/\n" +
 		"  - [ ] README\\.md\n"
 	if got := stdout.String(); got != want {
 		t.Errorf("stdout contents:\ngot:\n%q\nwant:\n%q", got, want)

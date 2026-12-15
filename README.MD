@@ -42,9 +42,11 @@ pathtick ./project
 By default, this writes `./project/pathtick.md`. If `project` contains
 `docs/guide.md`, the checklist looks like this.
 
-- [ ] `project`
-  - [ ] `docs`
+- [ ] `project/`
+  - [ ] `docs/`
     - [ ] `guide.md`
+
+Directory labels end in `/` in both nested and flat checklists, including on Windows.
 
 To create an interactive HTML checklist, run the following command.
 

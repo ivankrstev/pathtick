@@ -1,6 +1,19 @@
 package render
 
-import "github.com/ivankrstev/pathtick/internal/tree"
+import (
+	"path/filepath"
+	"strings"
+
+	"github.com/ivankrstev/pathtick/internal/tree"
+)
+
+// entryLabel marks directories with a trailing slash in either layout.
+func entryLabel(node *tree.Node, label string) string {
+	if node.Kind != tree.KindDirectory {
+		return label
+	}
+	return strings.TrimSuffix(filepath.ToSlash(label), "/") + "/"
+}
 
 // relativePathFor returns a node's root-relative path, constructing one from
 // its parent path when the scanner or caller did not provide it.
