@@ -119,3 +119,38 @@ func (s SortOrder) validate() error {
 		)
 	}
 }
+
+// ---------------------------------------------------------------------------
+// EntryFilter
+// ---------------------------------------------------------------------------
+
+// EntryFilter selects which kinds of entries are exported.
+type EntryFilter string
+
+const (
+	EntryDirs  EntryFilter = "dirs"
+	EntryFiles EntryFilter = "files"
+	EntryAll   EntryFilter = "all"
+)
+
+func (e EntryFilter) String() string { return string(e) }
+
+func (e *EntryFilter) Type() string { return "dirs|files|all" }
+
+func (e *EntryFilter) Set(in string) error {
+	filter := EntryFilter(strings.ToLower(strings.TrimSpace(in)))
+	if err := filter.validate(); err != nil {
+		return err
+	}
+	*e = filter
+	return nil
+}
+
+func (e EntryFilter) validate() error {
+	switch e {
+	case EntryDirs, EntryFiles, EntryAll:
+		return nil
+	default:
+		return fmt.Errorf("unsupported --only %q: supported values are %s", e, strings.ReplaceAll(e.Type(), "|", ", "))
+	}
+}

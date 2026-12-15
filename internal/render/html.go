@@ -47,7 +47,7 @@ func RenderHTML(root *tree.Node, options Options) ([]byte, error) {
 				Depth:        3,
 			})
 		}
-	} else {
+	} else if !options.OmitEmptyRoot || len(root.Children) > 0 {
 		entries = append(entries, prepareHTMLNode(root, "", 3, options))
 	}
 	data := htmlTemplateData{Title: options.Title, Entries: entries}

@@ -97,6 +97,9 @@ func loadConfig(path string, options *app.Options) (string, error) {
 	if err := toml.NewDecoder(bytes.NewReader(data)).DisallowUnknownFields().Decode(options); err != nil {
 		return "", &UsageError{err: configDecodeError(path, data, err)}
 	}
+	if err := parseConfigChoice(path, data, "filter", "only", &options.Filter.Only); err != nil {
+		return "", &UsageError{err: err}
+	}
 	if err := parseConfigChoice(path, data, "display", "sort", &options.Display.Sort); err != nil {
 		return "", &UsageError{err: err}
 	}

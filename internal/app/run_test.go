@@ -3,6 +3,7 @@ package app_test
 import (
 	"bytes"
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -21,7 +22,7 @@ func TestRunWritesMarkdownFile(t *testing.T) {
 	options.Output.Dir = outputDir
 	options.Output.BaseName = "checklist"
 
-	if err := app.Run(options, &bytes.Buffer{}); err != nil {
+	if err := app.Run(options, &bytes.Buffer{}, io.Discard); err != nil {
 		t.Fatalf("Run() error = %v", err)
 	}
 
@@ -99,7 +100,7 @@ func TestRunSortsDirectoryEntries(t *testing.T) {
 			options.Output.Stdout = true
 
 			var stdout bytes.Buffer
-			if err := app.Run(options, &stdout); err != nil {
+			if err := app.Run(options, &stdout, io.Discard); err != nil {
 				t.Fatalf("Run() error = %v", err)
 			}
 			if got := stdout.String(); got != test.wantText {
@@ -120,7 +121,7 @@ func TestRunWritesHTMLFile(t *testing.T) {
 	options.Output.BaseName = "checklist"
 	options.Output.Format = app.FormatHTML
 
-	if err := app.Run(options, &bytes.Buffer{}); err != nil {
+	if err := app.Run(options, &bytes.Buffer{}, io.Discard); err != nil {
 		t.Fatalf("Run() error = %v", err)
 	}
 
@@ -154,7 +155,7 @@ func TestRunWritesBothFormats(t *testing.T) {
 	options.Output.BaseName = "checklist"
 	options.Output.Format = app.FormatBoth
 
-	if err := app.Run(options, &bytes.Buffer{}); err != nil {
+	if err := app.Run(options, &bytes.Buffer{}, io.Discard); err != nil {
 		t.Fatalf("Run() error = %v", err)
 	}
 
@@ -193,7 +194,7 @@ func TestRunUsesDirectoryNameAsDefaultTitle(t *testing.T) {
 	options.Output.Stdout = true
 
 	var stdout bytes.Buffer
-	if err := app.Run(options, &stdout); err != nil {
+	if err := app.Run(options, &stdout, io.Discard); err != nil {
 		t.Fatalf("Run() error = %v", err)
 	}
 
@@ -215,7 +216,7 @@ func TestRunValidatesOptionsBeforeCheckingTarget(t *testing.T) {
 	options.Output.Stdout = true
 	options.Output.Format = app.FormatBoth
 
-	err := app.Run(options, &bytes.Buffer{})
+	err := app.Run(options, &bytes.Buffer{}, io.Discard)
 	if _, ok := errors.AsType[*app.InvalidOptionsError](err); !ok {
 		t.Fatalf("Run() error = %v, want an invalid options error", err)
 	}
@@ -228,7 +229,7 @@ func TestRunReturnsScanError(t *testing.T) {
 	options := app.DefaultOptions()
 	options.TargetDir = filepath.Join(t.TempDir(), "missing")
 
-	err := app.Run(options, &bytes.Buffer{})
+	err := app.Run(options, &bytes.Buffer{}, io.Discard)
 	if err == nil {
 		t.Fatal("Run() error = nil, want an error for a missing target")
 	}
@@ -251,7 +252,7 @@ func TestRunDoesNotOverwriteExistingFileByDefault(t *testing.T) {
 	options.TargetDir = projectDir
 	options.Output.Dir = outputDir
 
-	err := app.Run(options, &bytes.Buffer{})
+	err := app.Run(options, &bytes.Buffer{}, io.Discard)
 	if err == nil {
 		t.Fatal("Run() error = nil, want an error when the output already exists")
 	}
@@ -273,7 +274,7 @@ func TestRunWrapsStdoutWriteError(t *testing.T) {
 	options.TargetDir = projectDir
 	options.Output.Stdout = true
 
-	err := app.Run(options, failingWriter{err: writeErr})
+	err := app.Run(options, failingWriter{err: writeErr}, io.Discard)
 	if !errors.Is(err, writeErr) {
 		t.Fatalf("Run() error = %v, want it to wrap %v", err, writeErr)
 	}

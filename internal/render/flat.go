@@ -21,10 +21,12 @@ func (options Options) flatEntries(root *tree.Node) []flatEntry {
 		for _, child := range parent.Children {
 			relativePath := relativePathFor(child, parentPath)
 
-			entries = append(entries, flatEntry{
-				Node:         child,
-				RelativePath: relativePath,
-			})
+			if !options.FlatFilesOnly || child.Kind == tree.KindFile {
+				entries = append(entries, flatEntry{
+					Node:         child,
+					RelativePath: relativePath,
+				})
+			}
 			visit(child, relativePath)
 		}
 	}

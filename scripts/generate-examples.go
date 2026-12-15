@@ -48,5 +48,5 @@ func generateExamples() error {
 	options.Output.Dir = "examples"
 	options.Output.BaseName = "pathtick"
 	options.Output.Overwrite = true
-	return app.Run(options, os.Stdout)
+	return app.Run(options, os.Stdout, os.Stderr)
 }

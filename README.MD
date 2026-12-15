@@ -117,6 +117,20 @@ output. Flat output has an empty checklist.
 | `--ignore`, `-i` | Repeatable glob | None | Exclude matching entries and skip their subtrees |
 | `--include` | Repeatable glob | All scanned entries | Keep matching entries and their ancestors |
 | `--respect-gitignore` | Boolean | `false` | Apply `.gitignore` files and skip `.git` directories |
+| `--only` | `dirs`, `files`, `all` | `all` | Filter entries by kind after the other filters |
+
+#### Directories or files only
+
+`--only=dirs` keeps directories, including empty ones. `--only=files` keeps
+files and preserves their parent directories in nested output. Combine it
+with `--flat` for a checklist of relative file paths. Both modes exclude
+symbolic links. If there are no matching entries below the target, PathTick
+warns on stderr and still exports an empty checklist.
+
+```sh
+pathtick ./project --stdout --only=dirs
+pathtick ./project --stdout --only=files --flat
+```
 
 #### Filter patterns
 
@@ -253,6 +267,8 @@ Later sources override earlier ones for each setting.
 
 The `ignore` and `include` arrays replace earlier values. In TOML, set
 `ignore = []` or `include = []` to clear inherited patterns.
+Use `--only=all`, `PATHTICK_ONLY=all`, or `only = "all"` under `[filter]` to
+clear an inherited kind filter.
 
 ### File locations
 

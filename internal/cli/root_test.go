@@ -585,6 +585,7 @@ func TestRootCmdHelpListsFlagGroups(t *testing.T) {
 		"--ignore",
 		"--include",
 		"--respect-gitignore",
+		"--only dirs|files|all",
 		"depth",
 		"Display:",
 		"--sort",

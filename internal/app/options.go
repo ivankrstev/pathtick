@@ -38,9 +38,10 @@ type ScanOptions struct {
 
 // FilterOptions controls which entries appear in the export.
 type FilterOptions struct {
-	Ignore           []string `toml:"ignore"`
-	Include          []string `toml:"include"`
-	RespectGitIgnore bool     `toml:"respect-gitignore"`
+	Ignore           []string    `toml:"ignore"`
+	Include          []string    `toml:"include"`
+	RespectGitIgnore bool        `toml:"respect-gitignore"`
+	Only             EntryFilter `toml:"only"`
 }
 
 // DisplayOptions controls the structure of the output document.
@@ -87,6 +88,9 @@ func DefaultOptions() Options {
 		Scan: ScanOptions{
 			Depth: UnlimitedDepth,
 		},
+		Filter: FilterOptions{
+			Only: EntryAll,
+		},
 		Display: DisplayOptions{
 			Sort: SortNone,
 		},
@@ -112,6 +116,11 @@ func (options Options) Validate() error {
 
 	if err := options.Display.Sort.validate(); err != nil {
 		return err
+	}
+	if options.Filter.Only != "" {
+		if err := options.Filter.Only.validate(); err != nil {
+			return err
+		}
 	}
 
 	if options.Output.Stdout && options.Output.Format == FormatBoth {

@@ -12,6 +12,7 @@
 # ignore = []          # Exclude matching globs, e.g. ["*.log", "./build"].
 # include = []         # Keep matches and their ancestors, e.g. ["*.md"].
 # respect-gitignore = false  # Apply .gitignore rules and skip .git directories.
+# only = "all"         # all, dirs, or files. Applied after the other filters.
 
 [display]
 # title = ""           # Use the target directory's name.

@@ -28,7 +28,7 @@ func RenderMarkdown(root *tree.Node, options Options) ([]byte, error) {
 			output.WriteString(options.sizeSuffix(entry.Node))
 			output.WriteByte('\n')
 		}
-	} else {
+	} else if !options.OmitEmptyRoot || len(root.Children) > 0 {
 		writeMarkdownNode(&output, root, 0, options)
 	}
 

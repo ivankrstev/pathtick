@@ -57,7 +57,7 @@ func NewRootCmd() *cobra.Command {
 				return errors.New("output directory must not be empty")
 			}
 
-			err = app.Run(options, cmd.OutOrStdout())
+			err = app.Run(options, cmd.OutOrStdout(), cmd.ErrOrStderr())
 			if _, ok := errors.AsType[*app.InvalidOptionsError](err); ok {
 				if depthErr, ok := errors.AsType[*app.DepthRangeError](err); ok && depthSource != "" {
 					err = &configDiagnostic{message: depthErr.Message(depthSource), cause: err}
@@ -100,6 +100,7 @@ func NewRootCmd() *cobra.Command {
 			"ignore",
 			"include",
 			"respect-gitignore",
+			"only",
 		)
 
 		printFlagGroup(
@@ -149,6 +150,7 @@ func bindOptionFlags(flags *pflag.FlagSet, options *app.Options) {
 	flags.StringArrayVarP(&options.Filter.Ignore, "ignore", "i", options.Filter.Ignore, "Exclude entries matching a `glob` (repeatable)")
 	flags.StringArrayVar(&options.Filter.Include, "include", options.Filter.Include, "Keep entries matching a `glob` and their ancestors (repeatable)")
 	flags.BoolVar(&options.Filter.RespectGitIgnore, "respect-gitignore", options.Filter.RespectGitIgnore, "Apply .gitignore rules and skip .git directories")
+	flags.Var(&options.Filter.Only, "only", "Keep directories or files after applying the other filters (all disables this filter)")
 
 	// Display
 	flags.StringVarP(&options.Display.Title, "title", "t", options.Display.Title, "Title shown in the exported document (default: derived from the target directory)")

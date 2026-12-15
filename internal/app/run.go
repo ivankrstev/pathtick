@@ -16,8 +16,8 @@ import (
 	"github.com/ivankrstev/pathtick/internal/tree"
 )
 
-// Run scans the target, renders the requested output, and writes it to stdout or files.
-func Run(options Options, stdout io.Writer) error {
+// Run scans the target, writes the requested output, and reports warnings to stderr.
+func Run(options Options, stdout, stderr io.Writer) error {
 	if err := options.Validate(); err != nil {
 		return &InvalidOptionsError{err: err}
 	}
@@ -85,7 +85,9 @@ func Run(options Options, stdout io.Writer) error {
 		return err
 	}
 	if include != nil {
-		applyInclude(root, include)
+		pruneTree(root, func(node *tree.Node) bool {
+			return include(node.RelativePath)
+		})
 	}
 
 	order := options.Display.Sort
@@ -93,6 +95,11 @@ func Run(options Options, stdout io.Writer) error {
 		if err := scan.CollectFileSizes(root); err != nil {
 			return err
 		}
+	}
+
+	emptyChecklist := applyOnly(root, options.Filter.Only)
+	if emptyChecklist {
+		fmt.Fprintf(stderr, "Warning: no entries match --only=%s\n", options.Filter.Only)
 	}
 
 	if !options.Display.Flat || !order.bySize() {
@@ -103,7 +110,7 @@ func Run(options Options, stdout io.Writer) error {
 		options.Display.Title = root.Name
 	}
 
-	outputs, err := renderOutputs(root, options)
+	outputs, err := renderOutputs(root, options, emptyChecklist)
 	if err != nil {
 		return err
 	}
@@ -181,11 +188,13 @@ func compareNames(left, right string) int {
 }
 
 // renderOutputs renders the tree and returns each document with its file extension.
-func renderOutputs(root *tree.Node, options Options) ([]output.File, error) {
+func renderOutputs(root *tree.Node, options Options, emptyChecklist bool) ([]output.File, error) {
 	renderOptions := render.Options{
-		Title:    options.Display.Title,
-		Flat:     options.Display.Flat,
-		ShowSize: options.Display.ShowSize,
+		Title:         options.Display.Title,
+		Flat:          options.Display.Flat,
+		ShowSize:      options.Display.ShowSize,
+		FlatFilesOnly: options.Filter.Only == EntryFiles,
+		OmitEmptyRoot: emptyChecklist,
 	}
 	if order := options.Display.Sort; options.Display.Flat && order.bySize() {
 		renderOptions.CompareFlatEntries = func(left, right *tree.Node) int {

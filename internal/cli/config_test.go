@@ -131,6 +131,7 @@ func TestRootCmdConfigErrors(t *testing.T) {
 		{name: "wrong list element type", config: "filter.ignore = ['a', 2, 'b']", location: ":1:23:", want: "filter.ignore must contain only strings (got 2)"},
 		{name: "wrong table type", config: "scan = true", location: ":1:8:", want: "scan must be a table (got true)"},
 		{name: "invalid sort", config: `display = { sort = "reverse" }`, location: ":1:20:", want: `display.sort must be one of none, asc, desc, size-asc, size-desc (got "reverse")`},
+		{name: "invalid kind filter", config: `filter.only = "links"`, location: ":1:15:", want: `filter.only must be one of dirs, files, all (got "links")`},
 		{name: "invalid format", config: `output.format = "json"`, location: ":1:17:", want: `output.format must be one of md, html, both (got "json")`},
 		{name: "invalid syntax", config: "scan.skip-hidden = tru", location: ":1:20:", want: `toml: expected keyword "true"`},
 		{name: "invalid combination", config: "output.stdout = true\noutput.format = 'both'", want: "--stdout and --format=both"},
