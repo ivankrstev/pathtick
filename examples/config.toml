@@ -1,0 +1,27 @@
+# For global settings, save this as config.toml in the user config directory
+# listed under "File locations" in README.MD.
+# For project settings, save this as pathtick.toml in the directory you scan.
+# Uncomment the settings you want to customize.
+
+[scan]
+# depth = -1           # Unlimited. Use 0 for the target directory only.
+# skip-symlinks = false
+# skip-hidden = false  # Skip names that start with a dot.
+
+[filter]
+# ignore = []          # Exclude matching globs, e.g. ["*.log", "./build"].
+# include = []         # Keep matches and their ancestors, e.g. ["*.md"].
+# respect-gitignore = false  # Apply .gitignore rules and skip .git directories.
+
+[display]
+# title = ""           # Use the target directory's name.
+# sort = "none"        # none, asc, desc, size-asc, or size-desc.
+# flat = false         # List entries by path relative to the target directory.
+# show-size = false    # Show human-readable sizes for regular files.
+
+[output]
+# format = "md"        # md, html, or both. Use md or html with stdout.
+# dir = ""             # Write to the target directory. Relative paths start from the working directory.
+# name = "pathtick"    # Filename without the extension.
+# stdout = false       # Write to the terminal or a pipe.
+# overwrite = false    # Allow replacing existing export files.

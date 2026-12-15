@@ -2,6 +2,14 @@
 
 PathTick turns a directory tree into a Markdown or HTML checklist.
 
+## Contents
+
+- [Installation](#installation)
+- [Quick start](#quick-start)
+- [Common tasks](#common-tasks)
+- [CLI reference](#cli-reference)
+- [Configuration](#configuration)
+
 ## Installation
 
 ### Download a binary
@@ -75,6 +83,11 @@ each file.
 ```sh
 pathtick ./project --flat --sort size-desc --show-size --format md --stdout
 ```
+
+- [ ] docs\/guide\.md (12.4 KB)
+- [ ] src\/main\.go (2.5 KB)
+- [ ] README\.md (720 B)
+- [ ] src\/config\.go (240 B)
 
 ## CLI reference
 
@@ -204,6 +217,10 @@ from the JSON become unchecked, and paths outside the checklist are ignored.
 Use `--help` (`-h`) to show CLI help and `--version` (`-v`) to print the version.
 
 ## Configuration
+
+The [full TOML template](examples/config.toml) lists every setting and its
+default. Copy it to one of the [file locations](#file-locations) below and
+uncomment the settings you want to customize.
 
 Create `./project/pathtick.toml` to save settings for that project.
 
