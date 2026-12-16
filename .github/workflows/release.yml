@@ -51,8 +51,19 @@ jobs:
             "pathtick_${RELEASE_TAG}_windows_amd64.exe" \
             > "checksums_${RELEASE_TAG}.txt"
 
+      - name: Find release notes
+        id: notes
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          notes="release-notes/${RELEASE_TAG}.md"
+          if [[ -f "$notes" ]]; then
+            printf 'path=%s\n' "$notes" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v3
         with:
-          generate_release_notes: true
+          body_path: ${{ steps.notes.outputs.path }}
+          generate_release_notes: ${{ steps.notes.outputs.path == '' }}
           files: dist/*
