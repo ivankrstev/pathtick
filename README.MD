@@ -14,7 +14,7 @@ PathTick turns a directory tree into a Markdown or HTML checklist.
 
 ### Download a binary
 
-Download the 64-bit x86 Linux or Windows binary from
+Download the Linux (`amd64` or `arm64`) or Windows (`amd64`) binary from
 [GitHub Releases](https://github.com/ivankrstev/pathtick/releases).
 
 Rename it to `pathtick` on Linux or `pathtick.exe` on Windows. On Linux, run
@@ -22,8 +22,8 @@ Rename it to `pathtick` on Linux or `pathtick.exe` on Windows. On Linux, run
 
 ### Install from source
 
-For unreleased features like TOML configuration and file-size sorting, use the
-Go version in [go.mod](go.mod) and run this command from the repository root.
+Use the Go version specified in [go.mod](go.mod) and run this command from
+the repository root.
 
 ```sh
 go install ./cmd/pathtick
