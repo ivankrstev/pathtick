@@ -3,6 +3,7 @@ package app_test
 import (
 	"bytes"
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -21,7 +22,7 @@ func TestRunWritesMarkdownFile(t *testing.T) {
 	options.Output.Dir = outputDir
 	options.Output.BaseName = "checklist"
 
-	if err := app.Run(options, &bytes.Buffer{}); err != nil {
+	if err := app.Run(options, &bytes.Buffer{}, io.Discard); err != nil {
 		t.Fatalf("Run() error = %v", err)
 	}
 
@@ -32,7 +33,7 @@ func TestRunWritesMarkdownFile(t *testing.T) {
 	}
 
 	want := "# A custom title\n\n" +
-		"- [ ] project\n" +
+		"- [ ] project\\/\n" +
 		"  - [ ] README\\.md\n"
 	if string(got) != want {
 		t.Errorf("output file contents:\ngot:\n%q\nwant:\n%q", string(got), want)
@@ -67,9 +68,9 @@ func TestRunSortsDirectoryEntries(t *testing.T) {
 			name:  "ascending is case-insensitive and recursive",
 			order: app.SortAscending,
 			wantText: "# project\n\n" +
-				"- [ ] project\n" +
+				"- [ ] project\\/\n" +
 				"  - [ ] a\n" +
-				"  - [ ] Middle\n" +
+				"  - [ ] Middle\\/\n" +
 				"    - [ ] AInside\n" +
 				"    - [ ] zInside\n" +
 				"  - [ ] PathTick\\.md\n" +
@@ -80,11 +81,11 @@ func TestRunSortsDirectoryEntries(t *testing.T) {
 			name:  "descending is case-insensitive and recursive",
 			order: app.SortDescending,
 			wantText: "# project\n\n" +
-				"- [ ] project\n" +
+				"- [ ] project\\/\n" +
 				"  - [ ] zeta\\.txt\n" +
 				"  - [ ] README\\.md\n" +
 				"  - [ ] PathTick\\.md\n" +
-				"  - [ ] Middle\n" +
+				"  - [ ] Middle\\/\n" +
 				"    - [ ] zInside\n" +
 				"    - [ ] AInside\n" +
 				"  - [ ] a\n",
@@ -99,7 +100,7 @@ func TestRunSortsDirectoryEntries(t *testing.T) {
 			options.Output.Stdout = true
 
 			var stdout bytes.Buffer
-			if err := app.Run(options, &stdout); err != nil {
+			if err := app.Run(options, &stdout, io.Discard); err != nil {
 				t.Fatalf("Run() error = %v", err)
 			}
 			if got := stdout.String(); got != test.wantText {
@@ -120,7 +121,7 @@ func TestRunWritesHTMLFile(t *testing.T) {
 	options.Output.BaseName = "checklist"
 	options.Output.Format = app.FormatHTML
 
-	if err := app.Run(options, &bytes.Buffer{}); err != nil {
+	if err := app.Run(options, &bytes.Buffer{}, io.Discard); err != nil {
 		t.Fatalf("Run() error = %v", err)
 	}
 
@@ -134,7 +135,7 @@ func TestRunWritesHTMLFile(t *testing.T) {
 		"<!doctype html>",
 		"<title>A custom title</title>",
 		"<h1>A custom title</h1>",
-		"<input type=\"checkbox\"> project",
+		"<input type=\"checkbox\"> project/</label>",
 		"<input type=\"checkbox\"> README.md",
 	} {
 		if !strings.Contains(string(got), want) {
@@ -154,7 +155,7 @@ func TestRunWritesBothFormats(t *testing.T) {
 	options.Output.BaseName = "checklist"
 	options.Output.Format = app.FormatBoth
 
-	if err := app.Run(options, &bytes.Buffer{}); err != nil {
+	if err := app.Run(options, &bytes.Buffer{}, io.Discard); err != nil {
 		t.Fatalf("Run() error = %v", err)
 	}
 
@@ -162,7 +163,7 @@ func TestRunWritesBothFormats(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read Markdown output: %v", err)
 	}
-	if want := "# A custom title\n\n- [ ] project\n  - [ ] README\\.md\n"; string(markdown) != want {
+	if want := "# A custom title\n\n- [ ] project\\/\n  - [ ] README\\.md\n"; string(markdown) != want {
 		t.Errorf("Markdown output = %q, want %q", string(markdown), want)
 	}
 
@@ -173,7 +174,7 @@ func TestRunWritesBothFormats(t *testing.T) {
 	for _, want := range []string{
 		"<!doctype html>",
 		"<title>A custom title</title>",
-		"<input type=\"checkbox\"> project",
+		"<input type=\"checkbox\"> project/</label>",
 		"<input type=\"checkbox\"> README.md",
 	} {
 		if !strings.Contains(string(html), want) {
@@ -193,12 +194,12 @@ func TestRunUsesDirectoryNameAsDefaultTitle(t *testing.T) {
 	options.Output.Stdout = true
 
 	var stdout bytes.Buffer
-	if err := app.Run(options, &stdout); err != nil {
+	if err := app.Run(options, &stdout, io.Discard); err != nil {
 		t.Fatalf("Run() error = %v", err)
 	}
 
 	want := "# project\n\n" +
-		"- [ ] project\n" +
+		"- [ ] project\\/\n" +
 		"  - [ ] README\\.md\n"
 	if got := stdout.String(); got != want {
 		t.Errorf("stdout contents:\ngot:\n%q\nwant:\n%q", got, want)
@@ -215,7 +216,7 @@ func TestRunValidatesOptionsBeforeCheckingTarget(t *testing.T) {
 	options.Output.Stdout = true
 	options.Output.Format = app.FormatBoth
 
-	err := app.Run(options, &bytes.Buffer{})
+	err := app.Run(options, &bytes.Buffer{}, io.Discard)
 	if _, ok := errors.AsType[*app.InvalidOptionsError](err); !ok {
 		t.Fatalf("Run() error = %v, want an invalid options error", err)
 	}
@@ -228,7 +229,7 @@ func TestRunReturnsScanError(t *testing.T) {
 	options := app.DefaultOptions()
 	options.TargetDir = filepath.Join(t.TempDir(), "missing")
 
-	err := app.Run(options, &bytes.Buffer{})
+	err := app.Run(options, &bytes.Buffer{}, io.Discard)
 	if err == nil {
 		t.Fatal("Run() error = nil, want an error for a missing target")
 	}
@@ -251,7 +252,7 @@ func TestRunDoesNotOverwriteExistingFileByDefault(t *testing.T) {
 	options.TargetDir = projectDir
 	options.Output.Dir = outputDir
 
-	err := app.Run(options, &bytes.Buffer{})
+	err := app.Run(options, &bytes.Buffer{}, io.Discard)
 	if err == nil {
 		t.Fatal("Run() error = nil, want an error when the output already exists")
 	}
@@ -273,7 +274,7 @@ func TestRunWrapsStdoutWriteError(t *testing.T) {
 	options.TargetDir = projectDir
 	options.Output.Stdout = true
 
-	err := app.Run(options, failingWriter{err: writeErr})
+	err := app.Run(options, failingWriter{err: writeErr}, io.Discard)
 	if !errors.Is(err, writeErr) {
 		t.Fatalf("Run() error = %v, want it to wrap %v", err, writeErr)
 	}

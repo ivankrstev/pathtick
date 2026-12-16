@@ -10,14 +10,18 @@ import (
 func TestRenderMarkdownNestedTree(t *testing.T) {
 	root := &tree.Node{
 		Name: "repo",
+		Kind: tree.KindDirectory,
 		Children: []*tree.Node{
-			{Name: "README.md"},
+			{Name: "README.md", Kind: tree.KindFile},
 			{
 				Name: "src",
+				Kind: tree.KindDirectory,
 				Children: []*tree.Node{
-					{Name: "main.go"},
+					{Name: "main.go", Kind: tree.KindFile},
 				},
 			},
+			{Name: "empty", Kind: tree.KindDirectory},
+			{Name: "src-link", Kind: tree.KindSymlink},
 		},
 	}
 
@@ -27,10 +31,12 @@ func TestRenderMarkdownNestedTree(t *testing.T) {
 	}
 
 	want := "# Sample Project\n\n" +
-		"- [ ] repo\n" +
+		"- [ ] repo\\/\n" +
 		"  - [ ] README\\.md\n" +
-		"  - [ ] src\n" +
-		"    - [ ] main\\.go\n"
+		"  - [ ] src\\/\n" +
+		"    - [ ] main\\.go\n" +
+		"  - [ ] empty\\/\n" +
+		"  - [ ] src\\-link\n"
 
 	if string(got) != want {
 		t.Errorf("RenderMarkdown() output:\ngot:\n%q\nwant:\n%q", string(got), want)

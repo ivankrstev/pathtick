@@ -40,15 +40,15 @@ func RenderHTML(root *tree.Node, options Options) ([]byte, error) {
 
 	entries := make([]htmlTemplateNode, 0)
 	if options.Flat {
-		for _, entry := range collectFlatEntries(root) {
+		for _, entry := range options.flatEntries(root) {
 			entries = append(entries, htmlTemplateNode{
-				Name:         entry.RelativePath,
+				Name:         entryLabel(entry.Node, entry.RelativePath) + options.sizeSuffix(entry.Node),
 				RelativePath: entry.RelativePath,
 				Depth:        3,
 			})
 		}
-	} else {
-		entries = append(entries, prepareHTMLNode(root, "", 3))
+	} else if !options.OmitEmptyRoot || len(root.Children) > 0 {
+		entries = append(entries, prepareHTMLNode(root, "", 3, options))
 	}
 	data := htmlTemplateData{Title: options.Title, Entries: entries}
 
@@ -60,17 +60,17 @@ func RenderHTML(root *tree.Node, options Options) ([]byte, error) {
 	return output.Bytes(), nil
 }
 
-func prepareHTMLNode(node *tree.Node, parentPath string, depth int) htmlTemplateNode {
+func prepareHTMLNode(node *tree.Node, parentPath string, depth int, options Options) htmlTemplateNode {
 	relativePath := relativePathFor(node, parentPath)
 
 	prepared := htmlTemplateNode{
-		Name:         node.Name,
+		Name:         entryLabel(node, node.Name) + options.sizeSuffix(node),
 		RelativePath: relativePath,
 		Depth:        depth,
 		Children:     make([]htmlTemplateNode, 0, len(node.Children)),
 	}
 	for _, child := range node.Children {
-		prepared.Children = append(prepared.Children, prepareHTMLNode(child, relativePath, depth+2))
+		prepared.Children = append(prepared.Children, prepareHTMLNode(child, relativePath, depth+2, options))
 	}
 	return prepared
 }

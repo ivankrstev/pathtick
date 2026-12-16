@@ -36,6 +36,10 @@ jobs:
             go build -trimpath -ldflags="-s -w -X main.version=${RELEASE_TAG}" \
             -o "dist/pathtick_${RELEASE_TAG}_linux_amd64" ./cmd/pathtick
 
+          CGO_ENABLED=0 GOOS=linux GOARCH=arm64 \
+            go build -trimpath -ldflags="-s -w -X main.version=${RELEASE_TAG}" \
+            -o "dist/pathtick_${RELEASE_TAG}_linux_arm64" ./cmd/pathtick
+
           CGO_ENABLED=0 GOOS=windows GOARCH=amd64 \
             go build -trimpath -ldflags="-s -w -X main.version=${RELEASE_TAG}" \
             -o "dist/pathtick_${RELEASE_TAG}_windows_amd64.exe" ./cmd/pathtick
@@ -43,11 +47,23 @@ jobs:
           cd dist
           sha256sum \
             "pathtick_${RELEASE_TAG}_linux_amd64" \
+            "pathtick_${RELEASE_TAG}_linux_arm64" \
             "pathtick_${RELEASE_TAG}_windows_amd64.exe" \
             > "checksums_${RELEASE_TAG}.txt"
+
+      - name: Find release notes
+        id: notes
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          notes="release-notes/${RELEASE_TAG}.md"
+          if [[ -f "$notes" ]]; then
+            printf 'path=%s\n' "$notes" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v3
         with:
-          generate_release_notes: true
+          body_path: ${{ steps.notes.outputs.path }}
+          generate_release_notes: ${{ steps.notes.outputs.path == '' }}
           files: dist/*

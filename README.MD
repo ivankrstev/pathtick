@@ -2,24 +2,34 @@
 
 PathTick turns a directory tree into a Markdown or HTML checklist.
 
+## Contents
+
+- [Installation](#installation)
+- [Quick start](#quick-start)
+- [Common tasks](#common-tasks)
+- [CLI reference](#cli-reference)
+- [Configuration](#configuration)
+
 ## Installation
 
-Check [GitHub Releases](https://github.com/ivankrstev/pathtick/releases) for
-prebuilt binaries for 64-bit x86 Linux and Windows. Rename the download to
-`pathtick` (`pathtick.exe` on Windows) and put it on your `PATH`. On Linux,
-make it executable with `chmod +x pathtick`.
+### Download a binary
 
-The examples below use the current source checkout. Version `v0.1.0` supports
-Markdown export only.
+Download the Linux (`amd64` or `arm64`) or Windows (`amd64`) binary from
+[GitHub Releases](https://github.com/ivankrstev/pathtick/releases).
 
-To install from a checkout, use the Go version specified in [go.mod](go.mod)
-and run this command from the repository root.
+Rename it to `pathtick` on Linux or `pathtick.exe` on Windows. On Linux, run
+`chmod +x pathtick`. Move the binary to a directory on your `PATH`.
+
+### Install from source
+
+Use the Go version specified in [go.mod](go.mod) and run this command from
+the repository root.
 
 ```sh
 go install ./cmd/pathtick
 ```
 
-Make sure your Go binary directory is on your `PATH` (`$GOPATH/bin` by default).
+Add Go's binary directory to your `PATH` (`$GOBIN` if set, otherwise `$GOPATH/bin`).
 
 ## Quick start
 
@@ -29,45 +39,57 @@ Replace `./project` with the directory you want to scan.
 pathtick ./project
 ```
 
-This writes `./project/pathtick.md`. For a `project`
-directory containing `docs/guide.md`, the checklist looks like this.
+By default, this writes `./project/pathtick.md`. If `project` contains
+`docs/guide.md`, the checklist looks like this.
 
-- [ ] `project`
-  - [ ] `docs`
+- [ ] `project/`
+  - [ ] `docs/`
     - [ ] `guide.md`
 
-To export both formats under a custom name, run the following command.
+Directory labels end in `/` in both nested and flat checklists, including on Windows.
+
+To create an interactive HTML checklist, run the following command.
 
 ```sh
-pathtick ./project --format both --output-name project-checklist
+pathtick ./project --format html
 ```
 
-Open `./project/project-checklist.html` in a browser to tick items and save progress
-locally when browser storage is available. You can export that progress as JSON
-and import it into another browser.
+Open `./project/pathtick.html` in your browser and check off items. The checklist
+saves your progress automatically when browser storage is available.
 
-Importing JSON replaces the current checklist’s progress. Items missing from the
-JSON become unchecked, and paths outside the current checklist are ignored.
+## Common tasks
 
-## Flat checklists
+### Print a flat checklist
 
-Print a flat Markdown checklist to your terminal with `--flat --stdout`.
+Print a Markdown checklist with one relative path per item, such as
+`docs/guide.md`.
 
 ```sh
-pathtick ./project --flat --sort asc --stdout
+pathtick ./project --flat --format md --stdout
 ```
 
-For a project with a `docs` directory and one file inside, the list looks like this.
+### Filter a project
 
-- [ ] `docs`
-- [ ] `docs/guide.md`
+Print a Markdown checklist that follows the project's `.gitignore` rules and
+skips entries matching `*.log`.
 
-With `--flat`, the checklist follows depth-first tree order. `--sort` orders
-siblings within each directory. Even with `--sort=desc`, a directory appears
-before its contents, and all its descendants appear before the next sibling.
+```sh
+pathtick ./project --respect-gitignore --ignore '*.log' --format md --stdout
+```
 
-The target directory itself is omitted from the list. With `--flat --depth=0`,
-the export contains the title and no checklist entries.
+### Sort by file size
+
+Print a flat Markdown checklist with the largest files first and a size next to
+each file.
+
+```sh
+pathtick ./project --flat --sort size-desc --show-size --format md --stdout
+```
+
+- [ ] docs\/guide\.md (12.4 KB)
+- [ ] src\/main\.go (2.5 KB)
+- [ ] README\.md (720 B)
+- [ ] src\/config\.go (240 B)
 
 ## CLI reference
 
@@ -87,8 +109,8 @@ pathtick [target-directory] [flags]
 | `--skip-symlinks` | Boolean | `false` | Exclude symbolic links |
 | `--skip-hidden` | Boolean | `false` | Exclude entries whose names start with a dot |
 
-At `--depth=0`, PathTick scans no children. The target directory is the only
-checklist item in nested output.
+At `--depth=0`, the target directory is the only checklist item in nested
+output. Flat output has an empty checklist.
 
 ### Filter
 
@@ -97,6 +119,20 @@ checklist item in nested output.
 | `--ignore`, `-i` | Repeatable glob | None | Exclude matching entries and skip their subtrees |
 | `--include` | Repeatable glob | All scanned entries | Keep matching entries and their ancestors |
 | `--respect-gitignore` | Boolean | `false` | Apply `.gitignore` files and skip `.git` directories |
+| `--only` | `dirs`, `files`, `all` | `all` | Filter entries by kind after the other filters |
+
+#### Directories or files only
+
+`--only=dirs` keeps directories, including empty ones. `--only=files` keeps
+files and preserves their parent directories in nested output. Combine it
+with `--flat` for a checklist of relative file paths. Both modes exclude
+symbolic links. If there are no matching entries below the target, PathTick
+warns on stderr and still exports an empty checklist.
+
+```sh
+pathtick ./project --stdout --only=dirs
+pathtick ./project --stdout --only=files --flat
+```
 
 #### Filter patterns
 
@@ -146,8 +182,26 @@ pathtick ./project --stdout --respect-gitignore --include '*.md'
 | Flag | Accepted values | Default | Description |
 |---|---|---|---|
 | `--title`, `-t` | String | Target directory name | Document title |
-| `--sort`, `-s` | `none`, `asc`, `desc` | `none` | Sort sibling entries by name, case-insensitively |
+| `--sort`, `-s` | `none`, `asc`, `desc`, `size-asc`, `size-desc` | `none` | Sort siblings by name or file size. With `--flat`, size sorting applies to the whole list |
+| `--show-size` | Boolean | `false` | Show regular file sizes in human-readable units such as B, KB, MB, and GB |
 | `--flat` | Boolean | `false` | List entries at one level using paths relative to the target directory |
+
+#### Flat layout
+
+Flat checklists list entries below the target directory in depth-first order by
+default. `--sort=asc` and `--sort=desc` order siblings by name. A directory
+appears before its contents, and all its descendants appear before the next
+sibling.
+
+#### File size sorting
+
+With `--sort=size-asc` or `--sort=size-desc`, regular files are sorted by
+byte count within each directory in nested output and across the entire list
+in flat output. Equal-sized files are ordered by name, ignoring case first
+and using the original spelling to break ties. Flat output uses relative
+paths when names are identical. Directories, symlinks, and other entries
+follow the regular files in the same name order. Add `--show-size` to display
+sizes in decimal units (`1 KB = 1,000 B`) with up to one decimal place.
 
 ### Output
 
@@ -162,10 +216,99 @@ pathtick ./project --stdout --respect-gitignore --include '*.md'
 When using the default output directory, PathTick excludes the files it is about
 to write from the checklist, including when you rerun an export with `--overwrite`.
 
+With `--overwrite`, PathTick preserves existing exports if writing any new export fails.
+
+#### Standard output
+
 With `--stdout`, choose `md` (the default) or `html`. Combining `--stdout`
 with `--format both`, `--output-dir`, `--output-name`, or `--overwrite`
 returns a usage error.
 
+#### HTML checklist progress
+
+Use **Export JSON** and **Import JSON** in the HTML checklist to move your
+progress between browsers. Importing replaces the current progress. Items missing
+from the JSON become unchecked, and paths outside the checklist are ignored.
+
 ### Help
 
 Use `--help` (`-h`) to show CLI help and `--version` (`-v`) to print the version.
+
+## Configuration
+
+The [full TOML template](examples/config.toml) lists every setting and its
+default. Copy it to one of the [file locations](#file-locations) below and
+uncomment the settings you want to customize.
+
+Create `./project/pathtick.toml` to save settings for that project.
+
+```toml
+[scan]
+skip-hidden = true
+
+[filter]
+respect-gitignore = true
+ignore = ["*.log", "./build"]
+
+[output]
+format = "html"
+name = "project-checklist"
+```
+
+With this file in place, `pathtick ./project` writes
+`./project/project-checklist.html`. The scan respects `.gitignore` and skips
+hidden entries, `*.log` matches, and the top-level `build` directory.
+
+### Precedence
+
+Later sources override earlier ones for each setting.
+
+1. Built-in defaults
+2. Global `config.toml`
+3. Project `pathtick.toml`
+4. `PATHTICK_*` environment variables
+5. Explicit CLI flags
+
+The `ignore` and `include` arrays replace earlier values. In TOML, set
+`ignore = []` or `include = []` to clear inherited patterns.
+Use `--only=all`, `PATHTICK_ONLY=all`, or `only = "all"` under `[filter]` to
+clear an inherited kind filter.
+
+### File locations
+
+Put `pathtick.toml` directly in the directory you scan. For defaults across
+projects, put the global file in your OS's configuration directory.
+
+- **Linux** — `$XDG_CONFIG_HOME/pathtick/config.toml` (`~/.config/pathtick/config.toml` by default)
+- **Windows** — `%AppData%\pathtick\config.toml`
+- **macOS** — `~/Library/Application Support/pathtick/config.toml`
+
+Both files are optional and use the same TOML keys.
+
+### Environment variables
+
+Drop the leading `--`, uppercase the flag name, replace hyphens with underscores,
+and add `PATHTICK_`. For example, `PATHTICK_SKIP_HIDDEN=false` turns off `--skip-hidden`.
+Use TOML arrays for `PATHTICK_IGNORE` and `PATHTICK_INCLUDE`. An empty array
+(`'[]'` in the shell) clears inherited patterns.
+
+```sh
+PATHTICK_DEPTH=4 PATHTICK_IGNORE='["*.log"]' \
+  pathtick ./project --depth 1 --format md --stdout
+```
+
+This prints a Markdown checklist to the terminal. The `--depth` flag takes
+precedence over `PATHTICK_DEPTH`, and `PATHTICK_IGNORE` replaces the configured
+ignore list with `*.log`.
+
+### TOML keys and output paths
+
+The TOML tables use the flag groups in the [CLI reference](#cli-reference).
+Keys match the flag names without `--`. In `[output]`, `dir` maps to
+`--output-dir` and `name` maps to `--output-name`. Destination and overwrite
+settings apply when writing files.
+
+Relative output directories start from the working directory. Paths beginning
+with `~/` start from your home directory. On Windows, you can also use
+`dir = '~\Desktop\checklists'`. The single quotes preserve the backslashes.
+Use `./~/` for a literal `~` directory in the working directory.

@@ -14,6 +14,9 @@ func TestDefaultOptions(t *testing.T) {
 		Scan: app.ScanOptions{
 			Depth: -1,
 		},
+		Filter: app.FilterOptions{
+			Only: app.EntryAll,
+		},
 		Output: app.OutputOptions{
 			BaseName:  "pathtick",
 			Format:    app.FormatMarkdown,
@@ -55,6 +58,8 @@ func TestOptionsValidate(t *testing.T) {
 	unsupportedUnknown.Output.Format = "json"
 	unsupportedSort := validDefaults
 	unsupportedSort.Display.Sort = "random"
+	unsupportedOnly := validDefaults
+	unsupportedOnly.Filter.Only = "symlinks"
 	invalidDepth := validDefaults
 	invalidDepth.Scan.Depth = -2
 	stdoutAndOverwrite := validDefaults
@@ -112,6 +117,11 @@ func TestOptionsValidate(t *testing.T) {
 			name:    "unknown sort order",
 			options: unsupportedSort,
 			wantErr: "unsupported --sort",
+		},
+		{
+			name:    "unknown entry filter",
+			options: unsupportedOnly,
+			wantErr: "unsupported --only",
 		},
 		{
 			name:    "depth below unlimited",

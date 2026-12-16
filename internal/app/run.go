@@ -1,9 +1,11 @@
 package app
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -14,8 +16,8 @@ import (
 	"github.com/ivankrstev/pathtick/internal/tree"
 )
 
-// Run scans the target, renders the requested output, and writes it to stdout or files.
-func Run(options Options, stdout io.Writer) error {
+// Run scans the target, writes the requested output, and reports warnings to stderr.
+func Run(options Options, stdout, stderr io.Writer) error {
 	if err := options.Validate(); err != nil {
 		return &InvalidOptionsError{err: err}
 	}
@@ -40,6 +42,12 @@ func Run(options Options, stdout io.Writer) error {
 	if !options.Output.Stdout {
 		if outputDir == "" {
 			outputDir = filepath.Clean(options.TargetDir)
+		} else if len(outputDir) >= 2 && outputDir[0] == '~' && os.IsPathSeparator(outputDir[1]) {
+			home, err := os.UserHomeDir()
+			if err != nil {
+				return fmt.Errorf("resolve output directory %q: %w", outputDir, err)
+			}
+			outputDir = filepath.Join(home, outputDir[2:])
 		}
 		targets, err := output.ResolveTargets(
 			outputDir,
@@ -77,19 +85,32 @@ func Run(options Options, stdout io.Writer) error {
 		return err
 	}
 	if include != nil {
-		applyInclude(root, include)
+		pruneTree(root, func(node *tree.Node) bool {
+			return include(node.RelativePath)
+		})
 	}
 
-	// Sort the tree according to the requested order.
-	if err := sortTree(root, options.Display.Sort); err != nil {
-		return err
+	order := options.Display.Sort
+	if options.Display.ShowSize || order.bySize() {
+		if err := scan.CollectFileSizes(root); err != nil {
+			return err
+		}
+	}
+
+	emptyChecklist := applyOnly(root, options.Filter.Only)
+	if emptyChecklist {
+		fmt.Fprintf(stderr, "Warning: no entries match --only=%s\n", options.Filter.Only)
+	}
+
+	if !options.Display.Flat || !order.bySize() {
+		sortTree(root, order)
 	}
 
 	if options.Display.Title == "" {
 		options.Display.Title = root.Name
 	}
 
-	outputs, err := renderOutputs(root, options)
+	outputs, err := renderOutputs(root, options, emptyChecklist)
 	if err != nil {
 		return err
 	}
@@ -115,38 +136,45 @@ func Run(options Options, stdout io.Writer) error {
 	)
 }
 
-// sortTree orders each directory's children by name and applies the same order recursively.
-func sortTree(root *tree.Node, order SortOrder) error {
-	var less func(i, j int) bool
-	switch order {
-	case SortNone:
-		return nil
-	case SortAscending:
-		less = func(i, j int) bool {
-			return compareNames(root.Children[i].Name, root.Children[j].Name) < 0
-		}
-	case SortDescending:
-		less = func(i, j int) bool {
-			return compareNames(root.Children[i].Name, root.Children[j].Name) > 0
-		}
-	default:
-		return fmt.Errorf(
-			"unsupported --sort %q: supported values are %q, %q, and %q",
-			order,
-			SortNone,
-			SortAscending,
-			SortDescending,
-		)
+// sortTree applies the selected order to each directory's children.
+func sortTree(root *tree.Node, order SortOrder) {
+	if order == SortNone {
+		return
 	}
 
-	sort.SliceStable(root.Children, less)
+	sort.SliceStable(root.Children, func(i, j int) bool {
+		left, right := root.Children[i], root.Children[j]
+		switch order {
+		case SortSizeAscending, SortSizeDescending:
+			return compareSizes(left, right, order == SortSizeDescending) < 0
+		case SortDescending:
+			return compareNames(left.Name, right.Name) > 0
+		default:
+			return compareNames(left.Name, right.Name) < 0
+		}
+	})
 	for _, child := range root.Children {
-		if err := sortTree(child, order); err != nil {
-			return err
+		sortTree(child, order)
+	}
+}
+
+// compareSizes puts entries with a known size first and breaks ties by name.
+func compareSizes(left, right *tree.Node, descending bool) int {
+	switch {
+	case left.SizeBytes == nil && right.SizeBytes != nil:
+		return 1
+	case left.SizeBytes != nil && right.SizeBytes == nil:
+		return -1
+	case left.SizeBytes != nil && right.SizeBytes != nil:
+		comparison := cmp.Compare(*left.SizeBytes, *right.SizeBytes)
+		if comparison != 0 {
+			if descending {
+				return -comparison
+			}
+			return comparison
 		}
 	}
-
-	return nil
+	return compareNames(left.Name, right.Name)
 }
 
 // compareNames compares names without regard to case, then uses the original
@@ -160,10 +188,21 @@ func compareNames(left, right string) int {
 }
 
 // renderOutputs renders the tree and returns each document with its file extension.
-func renderOutputs(root *tree.Node, options Options) ([]output.File, error) {
+func renderOutputs(root *tree.Node, options Options, emptyChecklist bool) ([]output.File, error) {
 	renderOptions := render.Options{
-		Title: options.Display.Title,
-		Flat:  options.Display.Flat,
+		Title:         options.Display.Title,
+		Flat:          options.Display.Flat,
+		ShowSize:      options.Display.ShowSize,
+		FlatFilesOnly: options.Filter.Only == EntryFiles,
+		OmitEmptyRoot: emptyChecklist,
+	}
+	if order := options.Display.Sort; options.Display.Flat && order.bySize() {
+		renderOptions.CompareFlatEntries = func(left, right *tree.Node) int {
+			if comparison := compareSizes(left, right, order == SortSizeDescending); comparison != 0 {
+				return comparison
+			}
+			return compareNames(left.RelativePath, right.RelativePath)
+		}
 	}
 
 	switch options.Output.Format {

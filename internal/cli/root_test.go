@@ -22,7 +22,7 @@ func TestRootCmdStdout(t *testing.T) {
 	}
 
 	want := "# CLI title\n\n" +
-		"- [ ] project\n" +
+		"- [ ] project\\/\n" +
 		"  - [ ] README\\.md\n"
 	if got := stdout.String(); got != want {
 		t.Errorf("command stdout:\ngot:\n%q\nwant:\n%q", got, want)
@@ -53,7 +53,7 @@ func TestRootCmdDepthLimitsStdout(t *testing.T) {
 	}
 
 	for _, want := range []string{
-		"- [ ] project",
+		"- [ ] project\\/",
 		"README\\.md",
 		"nested",
 	} {
@@ -200,10 +200,10 @@ func TestRootCmdInclude(t *testing.T) {
 	}
 
 	want := "# project\n\n" +
-		"- [ ] project\n" +
-		"  - [ ] assets\n" +
-		"  - [ ] docs\n" +
-		"    - [ ] nested\n" +
+		"- [ ] project\\/\n" +
+		"  - [ ] assets\\/\n" +
+		"  - [ ] docs\\/\n" +
+		"    - [ ] nested\\/\n" +
 		"      - [ ] guide\\.md\n" +
 		"  - [ ] LICENSE\n" +
 		"  - [ ] README\\.md\n"
@@ -221,7 +221,7 @@ func TestRootCmdIncludeWithoutMatches(t *testing.T) {
 	if err := command.Execute(); err != nil {
 		t.Fatalf("Execute() error = %v", err)
 	}
-	if got, want := stdout.String(), "# project\n\n- [ ] project\n"; got != want {
+	if got, want := stdout.String(), "# project\n\n- [ ] project\\/\n"; got != want {
 		t.Errorf("command stdout = %q, want %q", got, want)
 	}
 }
@@ -460,9 +460,9 @@ func TestRootCmdFlatBothFormats(t *testing.T) {
 		t.Fatalf("read Markdown output: %v", err)
 	}
 	wantMarkdown := "# project\n\n" +
-		"- [ ] zeta\n" +
+		"- [ ] zeta\\/\n" +
 		"- [ ] zeta\\/report\\.txt\n" +
-		"- [ ] alpha\n" +
+		"- [ ] alpha\\/\n" +
 		"- [ ] alpha\\/report\\.txt\n"
 	if string(markdown) != wantMarkdown {
 		t.Errorf("Markdown output:\ngot:\n%s\nwant:\n%s", markdown, wantMarkdown)
@@ -474,9 +474,9 @@ func TestRootCmdFlatBothFormats(t *testing.T) {
 	}
 	wantChecklist := `    <h1>project</h1>
     <ul>
-      <li><label data-relative-path="zeta"><input type="checkbox"> zeta</label></li>
+      <li><label data-relative-path="zeta"><input type="checkbox"> zeta/</label></li>
       <li><label data-relative-path="zeta/report.txt"><input type="checkbox"> zeta/report.txt</label></li>
-      <li><label data-relative-path="alpha"><input type="checkbox"> alpha</label></li>
+      <li><label data-relative-path="alpha"><input type="checkbox"> alpha/</label></li>
       <li><label data-relative-path="alpha/report.txt"><input type="checkbox"> alpha/report.txt</label></li>
     </ul>
 `
@@ -585,6 +585,7 @@ func TestRootCmdHelpListsFlagGroups(t *testing.T) {
 		"--ignore",
 		"--include",
 		"--respect-gitignore",
+		"--only dirs|files|all",
 		"depth",
 		"Display:",
 		"--sort",
